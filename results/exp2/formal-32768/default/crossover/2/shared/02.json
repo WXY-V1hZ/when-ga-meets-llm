@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用“无向邻接边重组”交叉：把两个父本视为无向环，从随机城市出发，每一步优先选择在两个父本中都出现且尚未访问的邻接城市（共同边优先），若权重相同则随机选择；若当前城市在两个父本中的未访问邻接都耗尽，则从剩余城市中随机选一个重新起链。该机制只依赖父本中的前后邻接关系，不依赖城市编号几何意义，并且对路线旋转/反向不敏感。退化情况：`n<=2` 或双亲相同直接返回父本；若某步无可用邻接候选，则随机断链，仍保证输出是覆盖所有城市恰好一次的元组。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return tuple(a)\n\n    # 无向邻接表：每个城市在两个父本环上的前驱/后继\n    na = [[] for _ in range(n)]\n    nb = [[] for _ in range(n)]\n    for i in range(n):\n        x = a[i]\n        na[x].append(a[i - 1])\n        na[x].append(a[(i + 1) % n])\n\n        y = b[i]\n        nb[y].append(b[i - 1])\n        nb[y].append(b[(i + 1) % n])\n\n    # remaining 支持 O(1) 删除，用于邻接耗尽时随机断链\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    def remove_city(x):\n        idx = pos[x]\n        last = remaining.pop()\n        if idx < len(remaining):\n            remaining[idx] = last\n            pos[last] = idx\n        pos[x] = -1\n\n    start = rng.randrange(n)\n    remove_city(start)\n\n    child = [start]\n    cur = start\n\n    while remaining:\n        cand = []\n        weight = []\n\n        for x in na[cur]:\n            if pos[x] != -1:\n                found = False\n                for k in range(len(cand)):\n                    if cand[k] == x:\n                        weight[k] += 1\n                        found = True\n                        break\n                if not found:\n                    cand.append(x)\n                    weight.append(1)\n\n        for x in nb[cur]:\n            if pos[x] != -1:\n                found = False\n                for k in range(len(cand)):\n                    if cand[k] == x:\n                        weight[k] += 1\n                        found = True\n                        break\n                if not found:\n                    cand.append(x)\n                    weight.append(1)\n\n        if cand:\n            best = max(weight)\n            best_cities = []\n            for k in range(len(cand)):\n                if weight[k] == best:\n                    best_cities.append(cand[k])\n\n            if len(best_cities) == 1:\n                nxt = best_cities[0]\n            else:\n                nxt = best_cities[rng.randrange(len(best_cities))]\n        else:\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        remove_city(nxt)\n        child.append(nxt)\n        cur = nxt\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 4093,
+    "prompt_tokens": 311,
+    "total_tokens": 4404,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 3406,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 18.346575830999427,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

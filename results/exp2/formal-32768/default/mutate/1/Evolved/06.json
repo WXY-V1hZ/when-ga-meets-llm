@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用**随机旋转后的四切点双桥变异（double-bridge，4-opt）**：先在循环意义下随机选择起点，避免固定首尾使某些边永远不可被切断；再取四个内部切点，将路线分成五个非空段 `A,B,C,D,E`，按 `A D C B E` 重排。各段内部顺序和方向保持不变，因此对称 TSP 下仅改变四条边界边，既不像基线那样只做区间翻转，也比相邻块交换更具跳出局部结构的能力。最后把路线旋转回原首城市，减少表示位置漂移，且不改变循环路线。\n\n退化情况：`n < 5` 时无法取得四个不同内部切点，直接返回原路线；`n == 5` 时切点唯一，仍产生合法的双桥重排；随机旋转为 0 时等价于不旋转。城市编号唯一，因此恢复首城市时 `index` 总能找到，输出仍为完整排列。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 5:\n        return tour\n\n    anchor = tour[0]\n    shift = rng.sample(range(n), 1)[0]\n    if shift:\n        seq = tour[shift:] + tour[:shift]\n    else:\n        seq = tour\n\n    c1, c2, c3, c4 = sorted(rng.sample(range(1, n), 4))\n\n    a = seq[:c1]\n    b = seq[c1:c2]\n    c = seq[c2:c3]\n    d = seq[c3:c4]\n    e = seq[c4:]\n\n    child = a + d + c + b + e\n\n    pos = child.index(anchor)\n    if pos:\n        child = child[pos:] + child[:pos]\n    return child\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 8921,
+    "prompt_tokens": 528,
+    "total_tokens": 9449,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 8520,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 272
+  },
+  "seconds": 41.65539997199994,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [16.666666666666675, 11.150234741784038, 1.1713918450004712], \"kroA100\": [66.62202800488676, 30.51170002819285, 1.1749400900007458], \"pr107\": [54.24689072974742, 19.810170868789925, 1.499917077500868], \"st70\": [33.85185185185185, 24.44444444444444, 1.3175016175000565]}",
+  "parents": [
+    "fcca827eea803b1ad1507c46f3d88ae4310e7f175f835844e44f0844d95c6ccd"
+  ]
+}

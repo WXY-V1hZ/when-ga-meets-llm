@@ -1,0 +1,29 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用“双桥 4-opt 为主、短块搬移为辅”的随机变异。任取三个内部切点，把路线分为四个非空块 \\(A,B,C,D\\)，保持首城市所在块 \\(A\\) 不动，将后三块按双桥形式重排为 \\(A,D,C,B\\)，并随机翻转 \\(C,D\\) 中的块，以改变切口端点配对；内部邻接关系基本保留，重叠/回退时用长度 1 至 3 的块搬移补充局部扰动。全程只做随机重排，不计算距离，也不做局部搜索。所有输出都保持首城市锚点，因此只需排除与原路线完全相同或首城市固定的反向等价。\n\n退化情况：`n <= 3` 时，旋转与反向已使所有表示等价，直接返回原路线；`n = 4` 时多块双桥容易退化为整体反向，会被拒绝并转入短块搬移；若若干次随机候选均为原路线或反向等价，则回退为交换第 2、3 个位置。所有分支均保持每个城市恰好出现一次。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    # 首城市固定后的反向等价表示\n    reverse_tour = (tour[0],) + tour[:0:-1]\n\n    # 以双桥 4-opt 为主；保留少量短块搬移作局部扰动\n    if n >= 5 and rng.randrange(4) != 0:\n        for _ in range(6):\n            i, j, k = sorted(rng.sample(range(1, n), 3))\n            a = tour[:i]\n            b = tour[i:j]\n            c = tour[j:k]\n            d = tour[k:]\n\n            mode = rng.randrange(4)\n            if mode == 0:\n                candidate = a + d + c + b\n            elif mode == 1:\n                candidate = a + d[::-1] + c + b\n            elif mode == 2:\n                candidate = a + d + c[::-1] + b\n            else:\n                candidate = a + d[::-1] + c[::-1] + b\n\n            if candidate != tour and candidate != reverse_tour:\n                return candidate\n\n    # 短块搬移；块长限制为 1..min(3, n-2)\n    max_len = min(3, n - 2)\n    for _ in range(6):\n        length = rng.randrange(1, max_len + 1)\n        start = rng.randrange(1, n - length + 1)\n\n        block = tour[start:start + length]\n        rest = tour[:start] + tour[start + length:]\n        m = len(rest)\n\n        # 插入位置避开首位，保持首城市锚定\n        p = rng.randrange(1, m + 1)\n        if p == start:\n            continue\n\n        candidate = rest[:p] + block + rest[p:]\n        if candidate != tour and candidate != reverse_tour:\n            return candidate\n\n    # 确定性退化回退：交换第 2、3 个城市（n >= 4 时有效）\n    return (tour[0], tour[2], tour[1]) + tour[3:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 13694,
+    "prompt_tokens": 1146,
+    "total_tokens": 14840,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 12963,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 890
+  },
+  "seconds": 64.88838387299984,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n融合两个父本的思路\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    anchor = tour[0]\n    reverse_tour = (anchor,) + tour[:0:-1]\n\n    for _ in range(4):\n        i, j, k = sorted(rng.sample(range(n), 3))\n\n        # 三个非空环状块，保持各自当前方向\n        a = tour[i:j]\n        b = tour[j:k]\n        c = tour[k:] + tour[:i]\n\n        mode = rng.randrange(7)\n        if mode == 0:\n            seq = a + c + b\n        elif mode == 1:\n            seq = a + c[::-1] + b\n        elif mode == 2:\n            seq = a + c + b[::-1]\n        elif mode == 3:\n            seq = a + c[::-1] + b[::-1]\n        elif mode == 4:\n            seq = a + b[::-1] + c\n        elif mode == 5:\n            seq = a + b + c[::-1]\n        else:\n            seq = a + b[::-1] + c[::-1]\n\n        # 回转到父本首城市，避免产生纯旋转等价\n        p = seq.index(anchor)\n        candidate = seq[p:] + seq[:p]\n\n        # 排除无变化以及整体反向等价\n        if candidate != tour and candidate != reverse_tour:\n            return candidate\n\n    # 小规模或连续退化时的确定性回退：交换相邻两个城市\n    return (tour[0], tour[2], tour[1]) + tour[3:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [8.450704225352112, 2.934272300469475, 1.2903350185006275], \"kroA100\": [61.50032891645522, 25.390000939761308, 1.8372590434992162], \"pr107\": [52.03710809651717, 17.600388235559677, 1.947386561500025], \"st70\": [19.111111111111114, 9.703703703703706, 1.6419296405010755]}\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    max_block = min(3, n - 2)\n    length = rng.randint(1, max_block)\n    start = rng.randrange(n - length + 1)\n    stop = start + length\n\n    block = tour[start:stop]\n    rest = tour[:start] + tour[stop:]\n    m = len(rest)\n\n    candidates = []\n    for p in range(m + 1):\n        if p == start:\n            continue\n        if start == 0 and p == m:\n            continue\n        if stop == n and p == 0:\n            continue\n        candidates.append(p)\n\n    if not candidates:\n        return tour\n\n    p = candidates[rng.randrange(len(candidates))]\n    return rest[:p] + block + rest[p:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.037558685446012, 3.5211267605633747, 0.8886635200005912], \"kroA100\": [57.245559627854526, 21.135231651160616, 1.3327604284995687], \"pr107\": [60.80965171658805, 26.372931855630554, 1.494074659499347], \"st70\": [24.074074074074083, 14.666666666666675, 1.3748675605002063]}",
+  "parents": [
+    "9c2c8a422988a84f8a0f7f607892ffeb3c7d326e4781858e1595440efc9847cd",
+    "5f84aa76034441ffc710ebb7f2f6400f4c54c734ce4dba30260963bd284b943c"
+  ]
+}

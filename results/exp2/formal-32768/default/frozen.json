@@ -1,0 +1,422 @@
+{
+  "crossover/1": {
+    "Independent": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return a\n\n    adj = [[] for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            adj[u].append(tour[i - 1])\n            adj[u].append(tour[(i + 1) % n])\n\n    used = [False] * n\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    start_idx = rng.randrange(n)\n    start = remaining[start_idx]\n\n    last = remaining[-1]\n    remaining[start_idx] = last\n    pos[last] = start_idx\n    remaining.pop()\n\n    used[start] = True\n    child = [start]\n    cur = start\n\n    for _ in range(n - 1):\n        cand = [x for x in adj[cur] if not used[x]]\n\n        if cand:\n            shared = []\n            for x in cand:\n                if cand.count(x) == 2 and x not in shared:\n                    shared.append(x)\n\n            if shared:\n                nxt = rng.choice(shared)\n            else:\n                best = []\n                best_deg = n * 4 + 1\n                checked = []\n\n                for x in cand:\n                    if x in checked:\n                        continue\n                    checked.append(x)\n\n                    deg = 0\n                    for y in adj[x]:\n                        if not used[y]:\n                            deg += 1\n\n                    if deg < best_deg:\n                        best_deg = deg\n                        best = [x]\n                    elif deg == best_deg:\n                        best.append(x)\n\n                nxt = rng.choice(best)\n        else:\n            nxt = rng.choice(remaining)\n\n        used[nxt] = True\n        child.append(nxt)\n        cur = nxt\n\n        idx = pos[nxt]\n        last = remaining[-1]\n        remaining[idx] = last\n        pos[last] = idx\n        remaining.pop()\n\n    return tuple(child)\n",
+      "number": 12,
+      "digest": "274830a817bb2b02ef2169bc43add3909587fe8556728dc35b98d113a42d2c39",
+      "same_edges": 0.8225,
+      "inherited": 0.9918536953242836,
+      "changed": 6.065,
+      "score": 21.20846585064265,
+      "feedback": {
+        "eil51": [
+          6.455399061032862,
+          0.9389671361502252,
+          2.669186345500748
+        ],
+        "kroA100": [
+          35.50418193778779,
+          -0.6061460389061182,
+          5.959921468499488
+        ],
+        "pr107": [
+          34.20761573708327,
+          -0.2291041238742224,
+          5.605592320500364
+        ],
+        "st70": [
+          8.666666666666668,
+          -0.7407407407407405,
+          3.718536427500112
+        ]
+      },
+      "validation": 11.277052546044107,
+      "sha256": "4ebd7e276f188679dc7456faeeaa95ec305bd3e79b0bfd2af79eaf39ea760a76"
+    },
+    "Evolved": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n < 3:\n        return tuple(a)\n\n    # 无向并集邻接表；shared 标记在两个父本中都出现的边\n    adj = [set() for _ in range(n)]\n    shared = [set() for _ in range(n)]\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if u != v:\n            adj[u].add(v)\n            adj[v].add(u)\n\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if u != v:\n            if v in adj[u]:\n                shared[u].add(v)\n                shared[v].add(u)\n            else:\n                adj[u].add(v)\n                adj[v].add(u)\n\n    # 从并集剩余度数最小的城市中随机选起点\n    min_deg = len(adj[0])\n    for c in range(1, n):\n        d = len(adj[c])\n        if d < min_deg:\n            min_deg = d\n\n    starts = [c for c in range(n) if len(adj[c]) == min_deg]\n    start = starts[rng.randrange(len(starts))]\n\n    # unused 支持 O(1) 随机取删；pos[c] == -1 表示已使用\n    unused = list(range(n))\n    pos = list(range(n))\n\n    idx = pos[start]\n    last = unused[-1]\n    unused[idx] = last\n    pos[last] = idx\n    unused.pop()\n    pos[start] = -1\n\n    # 已使用起点从其他城市的候选邻接中删除，但保留 adj[start] 供第一步使用\n    for v in adj[start]:\n        adj[v].discard(start)\n\n    # 第一步：从起点的父本边中选剩余度数最小者；并列时优先公共边\n    best_key = None\n    choices = []\n    for v in adj[start]:\n        key = (len(adj[v]), 0 if v in shared[start] else 1)\n        if best_key is None or key < best_key:\n            best_key = key\n            choices = [v]\n        elif key == best_key:\n            choices.append(v)\n\n    nxt = choices[rng.randrange(len(choices))]\n\n    # L 从 start 向左外扩，R 从 start 向右外扩；\n    # 最终路线为 reversed(L) + R\n    L = [start, nxt]\n    R = []\n\n    idx = pos[nxt]\n    last = unused[-1]\n    unused[idx] = last\n    pos[last] = idx\n    unused.pop()\n    pos[nxt] = -1\n\n    for v in adj[nxt]:\n        adj[v].discard(nxt)\n\n    while unused:\n        le = L[-1]\n        re = R[-1] if R else start\n\n        cl = [v for v in adj[le] if pos[v] != -1]\n        cr = [v for v in adj[re] if pos[v] != -1]\n\n        kl = None\n        if cl:\n            for v in cl:\n                key = (len(adj[v]), 0 if v in shared[le] else 1)\n                if kl is None or key < kl:\n                    kl = key\n\n        kr = None\n        if cr:\n            for v in cr:\n                key = (len(adj[v]), 0 if v in shared[re] else 1)\n                if kr is None or key < kr:\n                    kr = key\n\n        # 选择当前更受约束的一端扩展；完全并列时随机选端\n        if cl and cr:\n            if kl < kr:\n                side = 0\n            elif kr < kl:\n                side = 1\n            elif len(cl) < len(cr):\n                side = 0\n            elif len(cr) < len(cl):\n                side = 1\n            else:\n                side = rng.randrange(2)\n        elif cl:\n            side = 0\n        elif cr:\n            side = 1\n        else:\n            side = rng.randrange(2)\n\n        if side == 0:\n            cands = cl\n            endpoint = le\n        else:\n            cands = cr\n            endpoint = re\n\n        if cands:\n            best_key = None\n            choices = []\n            for v in cands:\n                key = (len(adj[v]), 0 if v in shared[endpoint] else 1)\n                if best_key is None or key < best_key:\n                    best_key = key\n                    choices = [v]\n                elif key == best_key:\n                    choices.append(v)\n            nxt = choices[rng.randrange(len(choices))]\n        else:\n            # 两端均无可用的父本边：跳到剩余度数最小的未使用城市\n            best_deg = None\n            choices = []\n            for v in unused:\n                d = len(adj[v])\n                if best_deg is None or d < best_deg:\n                    best_deg = d\n                    choices = [v]\n                elif d == best_deg:\n                    choices.append(v)\n            nxt = choices[rng.randrange(len(choices))]\n\n        if side == 0:\n            L.append(nxt)\n        else:\n            R.append(nxt)\n\n        idx = pos[nxt]\n        last = unused[-1]\n        unused[idx] = last\n        pos[last] = idx\n        unused.pop()\n        pos[nxt] = -1\n\n        # 只影响仍未使用邻接城市；旧端点中残留的已用城市会由 pos 过滤\n        for v in adj[nxt]:\n            adj[v].discard(nxt)\n\n    return tuple(L[::-1] + R)\n",
+      "number": 13,
+      "digest": "9b3019a4d7e71d82de863b56d775a79460c8c8d47d0f91c679416efe403930c5",
+      "same_edges": 0.8275,
+      "inherited": 0.9969475867269985,
+      "changed": 5.87,
+      "score": 20.026395637453604,
+      "feedback": {
+        "eil51": [
+          9.154929577464788,
+          3.638497652582151,
+          6.844472098499864
+        ],
+        "kroA100": [
+          27.368198477586702,
+          -8.742129499107207,
+          12.179700321500604
+        ],
+        "pr107": [
+          29.952824865133287,
+          -4.483894995824208,
+          12.27079400149978
+        ],
+        "st70": [
+          13.629629629629637,
+          4.2222222222222285,
+          9.298405367000669
+        ]
+      },
+      "validation": 10.579474949527578,
+      "sha256": "5eddb445dda9fb280a6b0ee81b8cf3c7fffffc92deacac7726aa4787d9f5c453"
+    }
+  },
+  "crossover/2": {
+    "Independent": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    adj = [set() for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            x = tour[i]\n            adj[x].add(tour[i - 1])\n            adj[x].add(tour[(i + 1) % n])\n\n    used = [False] * n\n    start = a[rng.randrange(n)]\n    out = [start]\n    used[start] = True\n    current = start\n\n    while len(out) < n:\n        candidates = [v for v in adj[current] if not used[v]]\n\n        if candidates:\n            best_deg = n + 1\n            ties = []\n            for v in candidates:\n                deg = 0\n                for w in adj[v]:\n                    if not used[w]:\n                        deg += 1\n                if deg < best_deg:\n                    best_deg = deg\n                    ties = [v]\n                elif deg == best_deg:\n                    ties.append(v)\n            nxt = ties[rng.randrange(len(ties))]\n        else:\n            remaining = [v for v in range(n) if not used[v]]\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        out.append(nxt)\n        used[nxt] = True\n        current = nxt\n\n    return tuple(out)\n",
+      "number": 7,
+      "digest": "dcf163b65370c64860b0ae531dd61683747545c397d96347152ecf913570cad1",
+      "same_edges": 0.805,
+      "inherited": 0.9919592760180995,
+      "changed": 6.1525,
+      "score": 19.486933483888915,
+      "feedback": {
+        "eil51": [
+          9.037558685446001,
+          3.521126760563364,
+          3.0692198385004303
+        ],
+        "kroA100": [
+          29.02217836669486,
+          -7.08814960999905,
+          6.1151305635003155
+        ],
+        "pr107": [
+          27.36947836489628,
+          -7.067241496061214,
+          7.013280802000736
+        ],
+        "st70": [
+          12.518518518518519,
+          3.1111111111111107,
+          4.776524294498813
+        ]
+      },
+      "validation": 11.081102339557965,
+      "sha256": "7180b1eb22d5e07a685b0d90fce2d52bee901a6200ed74074ade5a316fe954ab"
+    },
+    "Evolved": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n\n    # n<=3 时任意环在对称 TSP 意义下退化；相同父本无需重组\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # 两个父本的无向邻居\n    a0 = [0] * n\n    a1 = [0] * n\n    b0 = [0] * n\n    b1 = [0] * n\n\n    for i in range(n):\n        x = a[i]\n        a0[x] = a[i - 1]\n        a1[x] = a[(i + 1) % n]\n\n        y = b[i]\n        b0[y] = b[i - 1]\n        b1[y] = b[(i + 1) % n]\n\n    # 公共边优先；独有边放入随机候选表\n    common = []\n    unique = []\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if v == b0[u] or v == b1[u]:\n            common.append((u, v))\n        else:\n            unique.append((u, v))\n\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if not (v == a0[u] or v == a1[u]):\n            unique.append((u, v))\n\n    # 旋转或反向后的同一环路\n    if len(common) == n:\n        return tuple(a)\n\n    rng.shuffle(unique)\n    edges = common\n    edges.extend(unique)\n\n    # 多片段合并：每个顶点度<=2，且除最终闭环外不形成子环\n    deg = [0] * n\n    nb0 = [-1] * n\n    nb1 = [-1] * n\n    parent = list(range(n))\n    size = [1] * n\n    selected = 0\n\n    for u, v in edges:\n        if deg[u] == 2 or deg[v] == 2:\n            continue\n\n        ru = u\n        while parent[ru] != ru:\n            parent[ru] = parent[parent[ru]]\n            ru = parent[ru]\n\n        rv = v\n        while parent[rv] != rv:\n            parent[rv] = parent[parent[rv]]\n            rv = parent[rv]\n\n        # 会提前闭合子环\n        if ru == rv:\n            continue\n\n        if deg[u] == 0:\n            nb0[u] = v\n        else:\n            nb1[u] = v\n\n        if deg[v] == 0:\n            nb0[v] = u\n        else:\n            nb1[v] = u\n\n        deg[u] += 1\n        deg[v] += 1\n\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n\n        selected += 1\n        if selected == n - 1:\n            break\n\n    # 父本边不足以连成一条生成路径时，连接不同片段的端点\n    while selected < n - 1:\n        cand = [x for x in range(n) if deg[x] < 2]\n        if len(cand) < 2:\n            return tuple(a)\n\n        u = cand[rng.randrange(len(cand))]\n\n        ru = u\n        while parent[ru] != ru:\n            parent[ru] = parent[parent[ru]]\n            ru = parent[ru]\n\n        v = -1\n        rv = -1\n        start = rng.randrange(len(cand))\n\n        for k in range(len(cand)):\n            x = cand[(start + k) % len(cand)]\n            if x == u:\n                continue\n\n            rx = x\n            while parent[rx] != rx:\n                parent[rx] = parent[parent[rx]]\n                rx = parent[rx]\n\n            if rx != ru:\n                v = x\n                rv = rx\n                break\n\n        if v < 0:\n            return tuple(a)\n\n        if deg[u] == 0:\n            nb0[u] = v\n        else:\n            nb1[u] = v\n\n        if deg[v] == 0:\n            nb0[v] = u\n        else:\n            nb1[v] = u\n\n        deg[u] += 1\n        deg[v] += 1\n\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n\n        selected += 1\n\n    # 路径森林已合并为一条覆盖全部城市的路径；首尾隐式闭合成环\n    start = -1\n    for x in range(n):\n        if deg[x] == 1:\n            start = x\n            break\n\n    if start < 0:\n        return tuple(a)\n\n    route = [start]\n    prev = -1\n    cur = start\n\n    while len(route) < n:\n        x = nb0[cur]\n        y = nb1[cur]\n\n        if x != -1 and x != prev:\n            nxt = x\n        else:\n            nxt = y\n\n        if nxt < 0:\n            return tuple(a)\n\n        prev, cur = cur, nxt\n        route.append(cur)\n\n    return tuple(route)\n",
+      "number": 12,
+      "digest": "1d086cd184bb9c1ceca44d5a225e607920fc873f18909e670f6b29d84472dfdf",
+      "same_edges": 0.8175,
+      "inherited": 0.9857990196078431,
+      "changed": 6.3375,
+      "score": 20.7620748087603,
+      "feedback": {
+        "eil51": [
+          7.159624413145537,
+          1.6431924882629003,
+          1.5941707579995636
+        ],
+        "kroA100": [
+          31.36453340851424,
+          -4.745794568179669,
+          3.060099342500507
+        ],
+        "pr107": [
+          31.78340067264068,
+          -2.6533191883168143,
+          3.2747544159992685
+        ],
+        "st70": [
+          12.74074074074074,
+          3.333333333333332,
+          2.06197595499998
+        ]
+      },
+      "validation": 10.454524469359349,
+      "sha256": "a488f82177c963dae12cc854780a57f22a9d76a5f5111d9e4aeb586b801363ea"
+    }
+  },
+  "crossover/3": {
+    "Independent": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n < 3:\n        return tuple(a)\n\n    # 统计无向边：2 表示两父共有，1 表示仅一个父代具有\n    edge_count = {}\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if u > v:\n                u, v = v, u\n            key = (u, v)\n            edge_count[key] = edge_count.get(key, 0) + 1\n\n    common = []\n    single = []\n    for edge, count in edge_count.items():\n        if count == 2:\n            common.append(edge)\n        else:\n            single.append(edge)\n\n    # 两父表示同一个无向环\n    if len(common) == n:\n        return tuple(a)\n\n    parent = list(range(n))\n\n    def find(x):\n        while parent[x] != x:\n            parent[x] = parent[parent[x]]\n            x = parent[x]\n        return x\n\n    degree = [0] * n\n    neighbors = [[] for _ in range(n)]\n\n    def add_edge(u, v):\n        if u == v or degree[u] >= 2 or degree[v] >= 2:\n            return False\n        ru = find(u)\n        rv = find(v)\n        if ru == rv:          # 不允许提前成环\n            return False\n        parent[ru] = rv\n        degree[u] += 1\n        degree[v] += 1\n        neighbors[u].append(v)\n        neighbors[v].append(u)\n        return True\n\n    picked = 0\n\n    # 先保留共同边\n    for u, v in common:\n        if add_edge(u, v):\n            picked += 1\n\n    # 再随机吸收父代特有边，避免偏向固定父本\n    rng.shuffle(single)\n    for u, v in single:\n        if picked >= n - 1:\n            break\n        if add_edge(u, v):\n            picked += 1\n\n    # 将尚未连通的路径分量用任意边连接起来\n    while picked < n - 1:\n        candidates = [v for v in range(n) if degree[v] < 2]\n        u = rng.choice(candidates)\n        ru = find(u)\n        other = [v for v in candidates\n                 if v != u and find(v) != ru]\n\n        if not other:\n            pair = None\n            for x in candidates:\n                rx = find(x)\n                for y in candidates:\n                    if y != x and find(y) != rx:\n                        pair = (x, y)\n                        break\n                if pair is not None:\n                    break\n            if pair is None:\n                return tuple(a)\n            u, v = pair\n        else:\n            v = rng.choice(other)\n\n        if not add_edge(u, v):\n            return tuple(a)\n        picked += 1\n\n    # 此时应是一条覆盖全部城市的路径，闭合成环\n    ends = [v for v in range(n) if degree[v] == 1]\n    if len(ends) != 2:\n        return tuple(a)\n\n    u, v = ends\n    if u == v or degree[u] >= 2 or degree[v] >= 2:\n        return tuple(a)\n    neighbors[u].append(v)\n    neighbors[v].append(u)\n    degree[u] += 1\n    degree[v] += 1\n\n    # 从 0 出发沿环还原排列\n    tour = [0]\n    prev = -1\n    cur = 0\n    for _ in range(n - 1):\n        if len(neighbors[cur]) != 2:\n            return tuple(a)\n        x, y = neighbors[cur][0], neighbors[cur][1]\n        nxt = x if x != prev else y\n        tour.append(nxt)\n        prev, cur = cur, nxt\n\n    return tuple(tour)\n",
+      "number": 10,
+      "digest": "e13dc1288893052574970a85a16ff80794b868c27cb17c577805d1d67673fa9e",
+      "same_edges": 0.8175,
+      "inherited": 0.9857990196078431,
+      "changed": 6.3375,
+      "score": 20.48407937223591,
+      "feedback": {
+        "eil51": [
+          4.81220657276995,
+          -0.7042253521126867,
+          2.1260670769997887
+        ],
+        "kroA100": [
+          30.77013438586599,
+          -5.340193590827919,
+          4.223197041998901
+        ],
+        "pr107": [
+          35.90953208586326,
+          1.4728122249057662,
+          3.7981192359993656
+        ],
+        "st70": [
+          10.444444444444446,
+          1.037037037037038,
+          3.2076004709997505
+        ]
+      },
+      "validation": 11.746783909886513,
+      "sha256": "ba5323edd186a6acb1bbca29e7a20a94ecfc425f0565c699d7785486da74d81b"
+    },
+    "Evolved": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # adj[u][v] = 边 (u, v) 在双亲中出现的次数：1 或 2\n    adj = [dict() for _ in range(n)]\n\n    prev = a[-1]\n    for cur in a:\n        adj[prev][cur] = adj[prev].get(cur, 0) + 1\n        adj[cur][prev] = adj[cur].get(prev, 0) + 1\n        prev = cur\n\n    prev = b[-1]\n    for cur in b:\n        adj[prev][cur] = adj[prev].get(cur, 0) + 1\n        adj[cur][prev] = adj[cur].get(prev, 0) + 1\n        prev = cur\n\n    visited = [False] * n\n    start = rng.randrange(n)\n    visited[start] = True\n    tour = [start]\n\n    # 未访问城市集合，用数组加位置表实现 O(1) 删除\n    nodes = list(range(n))\n    pos = list(range(n))\n\n    i = pos[start]\n    last = nodes[-1]\n    nodes[i] = last\n    pos[last] = i\n    nodes.pop()\n    pos[start] = -1\n\n    for _ in range(n - 1):\n        cur = tour[-1]\n\n        best_score = None\n        best = []\n\n        # 从当前城市的父本邻接中选择未访问候选\n        for v, weight in adj[cur].items():\n            if visited[v]:\n                continue\n\n            # v 在剩余图中的父本邻接数，越小越应先处理，避免孤立\n            rem_deg = 0\n            for z in adj[v]:\n                if not visited[z]:\n                    rem_deg += 1\n\n            # 剩余度优先；同剩余度时公共边（weight=2）更优\n            score = rem_deg * 4 - weight\n\n            if best_score is None or score < best_score:\n                best_score = score\n                best = [v]\n            elif score == best_score:\n                best.append(v)\n\n        if best:\n            nxt = best[rng.randrange(len(best))]\n        else:\n            # 当前已无父本可用边：从剩余城市中抽样最受约束者开启新片段\n            sample_count = len(nodes)\n            if sample_count > 6:\n                sample_count = 6\n\n            best_deg = None\n            pool = []\n\n            for _j in range(sample_count):\n                v = nodes[rng.randrange(len(nodes))]\n\n                rem_deg = 0\n                for z in adj[v]:\n                    if not visited[z]:\n                        rem_deg += 1\n\n                if best_deg is None or rem_deg < best_deg:\n                    best_deg = rem_deg\n                    pool = [v]\n                elif rem_deg == best_deg:\n                    pool.append(v)\n\n            nxt = pool[rng.randrange(len(pool))]\n\n        visited[nxt] = True\n        tour.append(nxt)\n\n        # 从剩余集合中删除 nxt\n        i = pos[nxt]\n        last = nodes[-1]\n        nodes[i] = last\n        pos[last] = i\n        nodes.pop()\n        pos[nxt] = -1\n\n    return tuple(tour)\n",
+      "number": 12,
+      "digest": "ecca18c84074d5c91df7c8cac844d673e858db7417c2f5ee216f527d2ea3ce11",
+      "same_edges": 0.825,
+      "inherited": 0.992947963800905,
+      "changed": 6.005,
+      "score": 20.187769751690187,
+      "feedback": {
+        "eil51": [
+          6.8075117370892,
+          1.2910798122065632,
+          2.840591911000047
+        ],
+        "kroA100": [
+          35.175265482567426,
+          -0.935062494126484,
+          4.388226586500423
+        ],
+        "pr107": [
+          31.28682030562264,
+          -3.149899555334855,
+          4.725604768499579
+        ],
+        "st70": [
+          7.481481481481489,
+          -1.9259259259259194,
+          4.373944879500414
+        ]
+      },
+      "validation": 10.312884700852898,
+      "sha256": "36d4e0e080a77a018377939bdcaf1d0a634209c8193edc9cc488ce4f95a4b5d7"
+    }
+  },
+  "mutate/1": {
+    "Independent": {
+      "line": "mutate",
+      "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    max_k = min(3, n - 2)\n    k = rng.randrange(1, max_k + 1)\n    start = rng.randrange(n)\n\n    seq = tour[start:] + tour[:start]\n    block = seq[:k]\n    rest = seq[k:]\n\n    insert_at = rng.randrange(1, len(rest))\n    return rest[:insert_at] + block + rest[insert_at:]\n",
+      "number": 16,
+      "digest": "a96e7ff8a24d2a1cce3ec2324d8ae3ce57976d4140a212038a4e803b9b111cd4",
+      "same_edges": 0.0,
+      "inherited": 0.7815739064856712,
+      "changed": 2.7275,
+      "score": 33.397012141824476,
+      "feedback": {
+        "eil51": [
+          9.507042253521124,
+          3.9906103286384873,
+          0.9499924815008853
+        ],
+        "kroA100": [
+          54.17958838455033,
+          18.06926040785642,
+          1.6800412009997672
+        ],
+        "pr107": [
+          41.53104755885606,
+          7.094327697898564,
+          1.4397933070004
+        ],
+        "st70": [
+          28.37037037037038,
+          18.962962962962973,
+          1.1888018930003454
+        ]
+      },
+      "validation": 20.024427322066828,
+      "sha256": "36f85848609856e226813f5a2e5140018c6bedc4b5b5e5566d36121debb5577c"
+    },
+    "Evolved": {
+      "line": "mutate",
+      "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    op = rng.randrange(100)\n\n    # 1) 短连续段迁移，可选翻转；只改变少量邻接并控制位置扰动\n    if op < 55:\n        max_len = min(3, n - 2)\n        seg_len = rng.randrange(1, max_len + 1)\n\n        i = rng.randrange(1, n - seg_len)\n        seg = tour[i:i + seg_len]\n        rest = tour[:i] + tour[i + seg_len:]\n\n        m = len(rest)\n        # 在 rest 的环形缺口中排除原缺口 i；不选等价于 0 的末尾缺口\n        q = rng.randrange(m - 1)\n        k = q if q < i else q + 1\n\n        if seg_len > 1 and rng.randrange(4) == 0:\n            seg = seg[::-1]\n\n        return rest[:k] + seg + rest[k:]\n\n    # 2) 受限双切口翻转：保留段内邻接，排除长度 1 和补集长度 1 的无效情形\n    if op < 85:\n        a, b = sorted(rng.sample(range(1, n + 1), 2))\n\n        if b - a == 1:\n            if b < n:\n                b += 1\n            else:\n                a -= 1\n\n        if a == 1 and b == n:\n            b = n - 1\n\n        return tour[:a] + tour[a:b][::-1] + tour[b:]\n\n    # 3) 交换两个城市；n 很小或剩余概率用于较大规模的块换位\n    if op < 95 or n < 12:\n        i, j = rng.sample(range(n), 2)\n\n        # n=4 时交换对面位置等价于整体反向，改为交换相邻位置\n        if n == 4 and (i - j == 2 or j - i == 2):\n            j = (i + 1) % n\n\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    # 4) 低频块换位：仅用于较大规模，打破停滞而不频繁扰动\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n",
+      "number": 14,
+      "digest": "d3561802d3f275f05738e6ef3426e3400b4019496629678f40df7710d6fb74c3",
+      "same_edges": 0.01,
+      "inherited": 0.796461915535445,
+      "changed": 2.505,
+      "score": 24.895262747959187,
+      "feedback": {
+        "eil51": [
+          8.098591549295776,
+          2.582159624413139,
+          0.9310275059997366
+        ],
+        "kroA100": [
+          39.53105911098581,
+          3.4207311342918985,
+          1.4068908694998754
+        ],
+        "pr107": [
+          36.1736225537774,
+          1.7369026928199034,
+          1.7113768404997245
+        ],
+        "st70": [
+          15.777777777777768,
+          6.37037037037036,
+          1.3715600890009227
+        ]
+      },
+      "validation": 9.809645088713316,
+      "sha256": "1af263080d5aba7c2722c63e51410733d5cf51d4db28b103bdf5356f6d0481fa"
+    }
+  },
+  "mutate/2": {
+    "Independent": {
+      "line": "mutate",
+      "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n <= 2:\n        return tuple(tour)\n\n    # 较长路线：约 35% 使用双桥式四段重排 A B C D -> A C B D\n    if n >= 8 and rng.randrange(100) < 35:\n        i, j, k = sorted(rng.sample(range(1, n), 3))\n        a = tour[:i]\n        b = tour[i:j]\n        c = tour[j:k]\n        d = tour[k:]\n        return a + c + b + d\n\n    # 其余情况：Or-opt 连续块搬移，可选择反转被搬移块\n    max_len = min(3, n - 1)\n    length = rng.randrange(1, max_len + 1)\n    start = rng.randrange(0, n - length + 1)\n\n    segment = tour[start:start + length]\n    rest = tour[:start] + tour[start + length:]\n\n    pos = rng.randrange(0, len(rest) + 1)\n    if pos == start:\n        pos = (pos + 1) % (len(rest) + 1)\n\n    if length > 1 and rng.randrange(2) == 0:\n        segment = segment[::-1]\n\n    return rest[:pos] + segment + rest[pos:]\n",
+      "number": 12,
+      "digest": "e033281dfa5ac9e14a6e9f734c05478aabd2b18f4d5199ca9e2e43d9259c7347",
+      "same_edges": 0.1325,
+      "inherited": 0.8504411764705883,
+      "changed": 2.43,
+      "score": 35.54552344925428,
+      "feedback": {
+        "eil51": [
+          13.732394366197187,
+          8.21596244131455,
+          1.0470527310008038
+        ],
+        "kroA100": [
+          64.44882999718072,
+          28.338502020486814,
+          1.6753588484998545
+        ],
+        "pr107": [
+          39.63049906326885,
+          5.1937792023113545,
+          1.8109601334999752
+        ],
+        "st70": [
+          24.370370370370367,
+          14.962962962962958,
+          1.1608718295010476
+        ]
+      },
+      "validation": 19.30869121215767,
+      "sha256": "475656c769cf4fab2800e5fb9932bd6ebd81cef8084dcaf02c8018e0594dbd76"
+    },
+    "Evolved": {
+      "line": "mutate",
+      "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n <= 3:\n        return t\n\n    # n=4 时只有两个与当前圈不同的非等价圈。\n    if n == 4:\n        if rng.randrange(2) == 0:\n            return (t[0], t[2], t[1], t[3])\n        return (t[0], t[1], t[3], t[2])\n\n    r = rng.random()\n\n    # 60%：环形 2-opt；短区间优先，少量中长区间。\n    if r < 0.60:\n        half = n // 2\n        short_cap = min(half, 9 if n <= 80 else 11)\n\n        if half <= short_cap:\n            k = rng.randint(2, half)\n        else:\n            u = rng.random()\n            if u < 0.66:\n                k = rng.randint(2, short_cap)\n            elif u < 0.90:\n                k = rng.randint(short_cap + 1, half)\n            else:\n                low = max(short_cap + 1, (2 * half) // 3)\n                k = rng.randint(low, half)\n\n        start = rng.randrange(n)\n        end = start + k\n\n        # 反转包含首城的补段，保持 t[0] 位置稳定。\n        if start == 0:\n            return t[:k] + t[k:][::-1]\n\n        if end <= n:\n            return t[:start] + t[start:start + k][::-1] + t[start + k:]\n\n        e = end - n\n        return t[:e] + t[e:start][::-1] + t[start:]\n\n    # 30%：Or-opt，剪下连续块后插入其他空隙，可选翻转。\n    if r < 0.90:\n        max_k = min(3, n - 2)\n        u = rng.random()\n\n        if u < 0.58:\n            k = 1\n        elif u < 0.88:\n            k = 2 if max_k >= 2 else 1\n        elif u < 0.95:\n            k = 3 if max_k >= 3 else max_k\n        else:\n            long_cap = min(7, n - 2)\n            if long_cap >= 4:\n                k = rng.randint(4, long_cap)\n            else:\n                k = max_k\n\n        # 不剪取 t[0]，其余位置均匀选块；允许块位于末尾。\n        m = n - k\n        start = rng.randint(1, m)\n        block = t[start:start + k]\n        rest = t[:start] + t[start + k:]\n\n        # rest 中插入位置 p 表示插在 rest[p] 前。\n        # 原空隙为 start mod m，必须排除。\n        original = start % m\n\n        if rng.random() < 0.36:\n            span = min(4, m - 1)\n            delta = rng.randint(1, span)\n            if rng.random() < 0.5:\n                pos = (original + delta) % m\n            else:\n                pos = (original - delta) % m\n        else:\n            pos = rng.randrange(m - 1)\n            if pos >= original:\n                pos += 1\n\n        if k > 1 and rng.random() < 0.16:\n            block = block[::-1]\n\n        # pos=0 与 pos=m 是同一环形空隙；用 m 保持首城不变。\n        if pos == 0:\n            pos = m\n\n        return rest[:pos] + block + rest[pos:]\n\n    # 5%：三刀切块并交换相邻块，可选翻转其中一块。\n    if r < 0.95:\n        p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n        a = t[:p1]\n        b = t[p1:p2]\n        c = t[p2:p3]\n        d = t[p3:]\n\n        if len(b) > 1 and rng.random() < 0.30:\n            b = b[::-1]\n        if len(c) > 1 and rng.random() < 0.30:\n            c = c[::-1]\n\n        return a + c + b + d\n\n    # 3%：四边 double-bridge 强扰动。\n    if r < 0.98:\n        p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n        a = t[:p1]\n        b = t[p1:p2]\n        c = t[p2:p3]\n        d = t[p3:]\n        return a + d + c + b\n\n    # 2%：交换两个非首城位置。\n    i, j = rng.sample(range(1, n), 2)\n    arr = list(t)\n    arr[i], arr[j] = arr[j], arr[i]\n    return tuple(arr)\n",
+      "number": 13,
+      "digest": "35ab312930759827884db1b986c93be4bc1086cf7c930b8cb74f89c362fbe624",
+      "same_edges": 0.0,
+      "inherited": 0.8024803921568627,
+      "changed": 2.2375,
+      "score": 20.903340840939162,
+      "feedback": {
+        "eil51": [
+          2.699530516431925,
+          -2.816901408450712,
+          1.0403333700005533
+        ],
+        "kroA100": [
+          36.6929799830843,
+          0.5826520063903899,
+          1.5695787344993732
+        ],
+        "pr107": [
+          31.33196397535155,
+          -3.1047558856059467,
+          1.4207122275010988
+        ],
+        "st70": [
+          12.888888888888882,
+          3.481481481481474,
+          1.3465395535004063
+        ]
+      },
+      "validation": 8.787529681397166,
+      "sha256": "597fb2ad985636827203328a967cd26eef0b7000dcda796107f33fd308834e0e"
+    }
+  },
+  "mutate/3": {
+    "Independent": {
+      "line": "mutate",
+      "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    k = rng.randrange(1, min(3, n - 2) + 1)\n    start = rng.randrange(n)\n\n    block = tuple(tour[(start + i) % n] for i in range(k))\n    m = n - k\n    rest = tuple(tour[(start + k + i) % n] for i in range(m))\n\n    # rest[0] 是片段原后继；缺口 0（以及等价的缺口 m）就是原缺口。\n    # 选择 1..m-1 中的缺口，把片段按原方向搬移过去。\n    p = rng.randrange(1, m)\n    return rest[:p] + block + rest[p:]\n",
+      "number": 9,
+      "digest": "5807cb67a56573cae610c4a8b368a326614aa6a5819436e05c63ce142e9f92b1",
+      "same_edges": 0.0,
+      "inherited": 0.7815739064856712,
+      "changed": 2.7275,
+      "score": 33.397012141824476,
+      "feedback": {
+        "eil51": [
+          9.507042253521124,
+          3.9906103286384873,
+          1.3040474275003362
+        ],
+        "kroA100": [
+          54.17958838455033,
+          18.06926040785642,
+          1.647642001999884
+        ],
+        "pr107": [
+          41.53104755885606,
+          7.094327697898564,
+          1.9916626670001278
+        ],
+        "st70": [
+          28.37037037037038,
+          18.962962962962973,
+          1.4647570850002012
+        ]
+      },
+      "validation": 20.024427322066828,
+      "sha256": "faaae1f37efa5981c6d5eb6d925fa25bc81d32641115b749f67ef063fb576305"
+    },
+    "Evolved": {
+      "line": "mutate",
+      "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    anchor = tour[0]\n    reverse_tour = (anchor,) + tour[:0:-1]\n    max_len = n // 2\n\n    def canonical(seq):\n        pos = seq.index(anchor)\n        return seq[pos:] + seq[:pos]\n\n    for _ in range(6):\n        kind = rng.randrange(100)\n\n        if kind < 62:\n            # 偏向较短弧段的 2-opt：取两个随机长度的较小者\n            s = rng.randrange(n)\n            rot = tour[s:] + tour[:s]\n            u = rng.randrange(2, max_len + 1)\n            v = rng.randrange(2, max_len + 1)\n            length = u if u < v else v\n            seq = rot[:length][::-1] + rot[length:]\n\n        elif kind < 90:\n            # Or-opt：随机搬移长度为 1 到 3 的连续块\n            s = rng.randrange(n)\n            rot = tour[s:] + tour[:s]\n            limit = 3 if n - 2 >= 3 else n - 2\n            length = 1 + rng.randrange(limit)\n\n            block = rot[:length]\n            rest = rot[length:]\n            m = len(rest)\n            insert_at = rng.randrange(1, m)\n\n            if length > 1 and rng.randrange(100) < 22:\n                block = block[::-1]\n\n            seq = rest[:insert_at] + block + rest[insert_at:]\n\n        elif kind < 96:\n            # 相邻城市换位\n            s = rng.randrange(n)\n            rot = tour[s:] + tour[:s]\n            seq = (rot[1], rot[0]) + rot[2:]\n\n        else:\n            # 小概率四段双桥\n            p0, p1, p2, p3 = sorted(rng.sample(range(n), 4))\n            a = tour[p0:p1]\n            b = tour[p1:p2]\n            c = tour[p2:p3]\n            d = tour[p3:] + tour[:p0]\n            seq = a + d + c + b\n\n        candidate = canonical(seq)\n\n        if candidate != tour and candidate != reverse_tour:\n            return candidate\n\n    # n >= 4 时的确定性合法回退\n    return (tour[0], tour[2], tour[1]) + tour[3:]\n",
+      "number": 15,
+      "digest": "33fd2c8053f6a2b0e17a8120b3fad3e9855c8129b09a8e52366f81e5a4683d64",
+      "same_edges": 0.0,
+      "inherited": 0.8013476621417799,
+      "changed": 2.2425,
+      "score": 18.724292941945514,
+      "feedback": {
+        "eil51": [
+          6.690140845070424,
+          1.1737089201877868,
+          0.9797995820008509
+        ],
+        "kroA100": [
+          37.37900573254393,
+          1.268677755850021,
+          1.4011326969994116
+        ],
+        "pr107": [
+          22.8280251901677,
+          -11.608694670789795,
+          1.4415091719993143
+        ],
+        "st70": [
+          7.9999999999999964,
+          -1.4074074074074119,
+          1.260693558499952
+        ]
+      },
+      "validation": 9.182015949761952,
+      "sha256": "a0bc26339ff15ceaaf81b5131d0a04757c79a312602c8e893a90ea7899e1205c"
+    }
+  }
+}

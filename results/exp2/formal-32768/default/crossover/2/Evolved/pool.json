@@ -1,0 +1,491 @@
+[
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 1:\n        return tuple(a)\n\n    # 无向父代边邻接表：城市编号仅用于索引，不解释其数值意义\n    adj = [[] for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            x = tour[i]\n            left = tour[(i - 1) % n]\n            right = tour[(i + 1) % n]\n            if left not in adj[x]:\n                adj[x].append(left)\n            if right not in adj[x]:\n                adj[x].append(right)\n\n    unused = set(range(n))\n    start = a[rng.randrange(n)]\n    unused.remove(start)\n\n    child = [start]\n    current = start\n\n    while unused:\n        best = None\n        best_deg = n + 1\n        ties = 0\n\n        # 在父代邻居中选择剩余度最小者；并列时均匀随机\n        for v in adj[current]:\n            if v not in unused:\n                continue\n\n            deg = 0\n            for w in adj[v]:\n                if w in unused:\n                    deg += 1\n\n            if deg < best_deg:\n                best = v\n                best_deg = deg\n                ties = 1\n            elif deg == best_deg:\n                ties += 1\n                if rng.randrange(ties) == 0:\n                    best = v\n\n        if best is None:\n            # 当前城市没有未使用的父代邻居：随机跳到剩余城市\n            rest = tuple(unused)\n            nxt = rest[rng.randrange(len(rest))]\n        else:\n            nxt = best\n\n        child.append(nxt)\n        unused.remove(nxt)\n        current = nxt\n\n    return tuple(child)\n",
+    "number": 1,
+    "digest": "8e12129101b519625fc6cdeda17e10aefb93506001a82ba58dacf9d3d0bfd271",
+    "same_edges": 0.8025,
+    "inherited": 0.9909132730015082,
+    "changed": 6.0925,
+    "score": 22.61680441670882,
+    "feedback": {
+      "eil51": [
+        6.220657276995301,
+        0.7042253521126636,
+        2.6297088235005504
+      ],
+      "kroA100": [
+        33.38502020486797,
+        -2.725307771825939,
+        4.5741388850001385
+      ],
+      "pr107": [
+        36.56524388867571,
+        2.128524027718214,
+        4.547773774000234
+      ],
+      "st70": [
+        14.296296296296306,
+        4.888888888888898,
+        2.9788730165000743
+      ]
+    },
+    "validation": 10.623412512462544
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return tuple(a)\n\n    # 无向邻接表：每个城市在两个父本环上的前驱/后继\n    na = [[] for _ in range(n)]\n    nb = [[] for _ in range(n)]\n    for i in range(n):\n        x = a[i]\n        na[x].append(a[i - 1])\n        na[x].append(a[(i + 1) % n])\n\n        y = b[i]\n        nb[y].append(b[i - 1])\n        nb[y].append(b[(i + 1) % n])\n\n    # remaining 支持 O(1) 删除，用于邻接耗尽时随机断链\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    def remove_city(x):\n        idx = pos[x]\n        last = remaining.pop()\n        if idx < len(remaining):\n            remaining[idx] = last\n            pos[last] = idx\n        pos[x] = -1\n\n    start = rng.randrange(n)\n    remove_city(start)\n\n    child = [start]\n    cur = start\n\n    while remaining:\n        cand = []\n        weight = []\n\n        for x in na[cur]:\n            if pos[x] != -1:\n                found = False\n                for k in range(len(cand)):\n                    if cand[k] == x:\n                        weight[k] += 1\n                        found = True\n                        break\n                if not found:\n                    cand.append(x)\n                    weight.append(1)\n\n        for x in nb[cur]:\n            if pos[x] != -1:\n                found = False\n                for k in range(len(cand)):\n                    if cand[k] == x:\n                        weight[k] += 1\n                        found = True\n                        break\n                if not found:\n                    cand.append(x)\n                    weight.append(1)\n\n        if cand:\n            best = max(weight)\n            best_cities = []\n            for k in range(len(cand)):\n                if weight[k] == best:\n                    best_cities.append(cand[k])\n\n            if len(best_cities) == 1:\n                nxt = best_cities[0]\n            else:\n                nxt = best_cities[rng.randrange(len(best_cities))]\n        else:\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        remove_city(nxt)\n        child.append(nxt)\n        cur = nxt\n\n    return tuple(child)\n",
+    "number": 2,
+    "digest": "8a4f0739ed02222ce8ceac720aa0196a67328b116e00b37f620bca3e8194e3bb",
+    "same_edges": 0.82,
+    "inherited": 0.9797922322775264,
+    "changed": 6.3225,
+    "score": 22.926746430146427,
+    "feedback": {
+      "eil51": [
+        7.9812206572769995,
+        2.4647887323943625,
+        3.2868038754995723
+      ],
+      "kroA100": [
+        44.53528803683864,
+        8.424960060144727,
+        6.3319258544997865
+      ],
+      "pr107": [
+        31.116402952395994,
+        -3.3203169085615016,
+        7.024650705999193
+      ],
+      "st70": [
+        8.074074074074078,
+        -1.3333333333333304,
+        4.614266600000519
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n    if a == b:\n        return tuple(a)\n\n    ea = [set() for _ in range(n)]\n    eb = [set() for _ in range(n)]\n\n    for tour, edges in ((a, ea), (b, eb)):\n        for i in range(n):\n            x = tour[i]\n            y = tour[(i + 1) % n]\n            if x != y:\n                edges[x].add(y)\n                edges[y].add(x)\n\n    adj = [set() for _ in range(n)]\n    common = [set() for _ in range(n)]\n    all_common = True\n\n    for i in range(n):\n        adj[i] = ea[i] | eb[i]\n        common[i] = ea[i] & eb[i]\n        if len(common[i]) != 2:\n            all_common = False\n\n    # 两父路线仅相差旋转或反向时，边集完全相同。\n    if all_common:\n        return tuple(a)\n\n    # 从共同边最少的城市开始，减少对共同边的破坏。\n    min_common_degree = None\n    starts = []\n    for i in range(n):\n        d = len(common[i])\n        if min_common_degree is None or d < min_common_degree:\n            min_common_degree = d\n            starts = [i]\n        elif d == min_common_degree:\n            starts.append(i)\n\n    current = starts[rng.randrange(len(starts))]\n\n    # remaining 保存未访问城市；pos[city] == -1 表示已访问。\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    idx = pos[current]\n    last = remaining[-1]\n    remaining[idx] = last\n    pos[last] = idx\n    remaining.pop()\n    pos[current] = -1\n\n    result = [current]\n\n    while remaining:\n        neighbours = list(adj[current])\n\n        # 当前城市已使用，从邻居的剩余表中删除它。\n        for v in neighbours:\n            adj[v].discard(current)\n\n        available = [v for v in neighbours if pos[v] != -1]\n        adj[current].clear()\n\n        if available:\n            # 优先共同边，再优先剩余度数小的城市。\n            best = []\n            best_score = None\n            for v in available:\n                score = (0 if v in common[current] else 1, len(adj[v]))\n                if best_score is None or score < best_score:\n                    best_score = score\n                    best = [v]\n                elif score == best_score:\n                    best.append(v)\n            nxt = best[rng.randrange(len(best))]\n        else:\n            # 退化：没有父代边可用时随机接入一个未访问城市。\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        result.append(nxt)\n\n        idx = pos[nxt]\n        last = remaining[-1]\n        remaining[idx] = last\n        pos[last] = idx\n        remaining.pop()\n        pos[nxt] = -1\n\n        current = nxt\n\n    return tuple(result)\n",
+    "number": 3,
+    "digest": "2f630567d004e6c10456282b759c0770968da1024a81bb655d8e800ef459b244",
+    "same_edges": 0.82,
+    "inherited": 0.9930912518853695,
+    "changed": 6.085,
+    "score": 28.77770008807413,
+    "feedback": {
+      "eil51": [
+        11.9718309859155,
+        6.455399061032862,
+        2.6320475149996128
+      ],
+      "kroA100": [
+        30.871158725683667,
+        -5.239169251010242,
+        5.178411025499372
+      ],
+      "pr107": [
+        53.97151434440105,
+        19.534794483443555,
+        5.708106193500498
+      ],
+      "st70": [
+        18.296296296296298,
+        8.88888888888889,
+        2.8149362704998566
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    na = [set() for _ in range(n)]\n    nb = [set() for _ in range(n)]\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        na[u].add(v)\n        na[v].add(u)\n\n        u = b[i]\n        v = b[(i + 1) % n]\n        nb[u].add(v)\n        nb[v].add(u)\n\n    start = a[rng.randrange(n)]\n    child = [start]\n    used = {start}\n    current = start\n\n    while len(child) < n:\n        candidates = (na[current] | nb[current]) - used\n\n        if candidates:\n            best = []\n            best_key = None\n\n            for v in candidates:\n                common = (v in na[current]) + (v in nb[current])\n                remaining_degree = len((na[v] | nb[v]) - used)\n                key = (common, -remaining_degree)\n\n                if best_key is None or key > best_key:\n                    best_key = key\n                    best = [v]\n                elif key == best_key:\n                    best.append(v)\n\n            current = rng.choice(best)\n        else:\n            remaining = [x for x in a if x not in used]\n            current = rng.choice(remaining)\n\n        child.append(current)\n        used.add(current)\n\n    return tuple(child)\n",
+    "number": 4,
+    "digest": "98059c10b5abf1c51361ba649b1d0471fd1faac3dea0ad7f0a38d559610929b4",
+    "same_edges": 0.8175,
+    "inherited": 0.9919449472096531,
+    "changed": 6.0775,
+    "score": 24.20408609056751,
+    "feedback": {
+      "eil51": [
+        9.154929577464788,
+        3.638497652582151,
+        4.824753308500476
+      ],
+      "kroA100": [
+        37.30617423174514,
+        1.1958462550512294,
+        8.772361874000126
+      ],
+      "pr107": [
+        33.91079610861567,
+        -0.525923752341825,
+        9.538370264999685
+      ],
+      "st70": [
+        16.44444444444445,
+        7.037037037037042,
+        6.1502937635004855
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3:\n        return tuple(a)\n\n    # 无向规范化边集：旋转、反向均不改变边集\n    e1 = set()\n    e2 = set()\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        e1.add((u, v) if u < v else (v, u))\n\n        u = b[i]\n        v = b[(i + 1) % n]\n        e2.add((u, v) if u < v else (v, u))\n\n    if e1 == e2:\n        return tuple(a)\n\n    common = e1 & e2\n    union_edges = e1 | e2\n\n    # 随机选一个父本作为基准\n    if rng.randrange(2) == 0:\n        base_set, other_set = e1, e2\n    else:\n        base_set, other_set = e2, e1\n\n    red_set = base_set - other_set\n    blue_set = other_set - base_set\n\n    red_adj = [[] for _ in range(n)]\n    blue_adj = [[] for _ in range(n)]\n\n    for u, v in red_set:\n        red_adj[u].append(v)\n        red_adj[v].append(u)\n\n    for u, v in blue_set:\n        blue_adj[u].append(v)\n        blue_adj[v].append(u)\n\n    # 将红蓝差异边分解为交替 AB 环\n    red_list = list(red_set)\n    for i in range(len(red_list) - 1, 0, -1):\n        j = rng.randrange(i + 1)\n        red_list[i], red_list[j] = red_list[j], red_list[i]\n\n    visited_red = set()\n    visited_blue = set()\n    cycles = []\n    ptr = 0\n    broken = False\n\n    while True:\n        while ptr < len(red_list) and red_list[ptr] in visited_red:\n            ptr += 1\n        if ptr >= len(red_list):\n            break\n\n        first = red_list[ptr]\n        start_vertex = first[0]\n        current = first[1]\n\n        visited_red.add(first)\n        cycle_red = [first]\n        cycle_blue = []\n        need_blue = True\n\n        while True:\n            if need_blue:\n                cand = []\n                for w in blue_adj[current]:\n                    edge = (current, w) if current < w else (w, current)\n                    if edge not in visited_blue:\n                        cand.append((w, edge))\n\n                if not cand:\n                    broken = True\n                    break\n\n                w, edge = cand[rng.randrange(len(cand))]\n                visited_blue.add(edge)\n                cycle_blue.append(edge)\n                current = w\n\n                if current == start_vertex:\n                    break\n                need_blue = False\n\n            else:\n                cand = []\n                for w in red_adj[current]:\n                    edge = (current, w) if current < w else (w, current)\n                    if edge not in visited_red:\n                        cand.append((w, edge))\n\n                if not cand:\n                    broken = True\n                    break\n\n                w, edge = cand[rng.randrange(len(cand))]\n                visited_red.add(edge)\n                cycle_red.append(edge)\n                current = w\n                need_blue = True\n\n        if broken:\n            break\n\n        cycles.append((cycle_red, cycle_blue))\n\n    def is_single_tour(edges):\n        adj = [[] for _ in range(n)]\n        for u, v in edges:\n            adj[u].append(v)\n            adj[v].append(u)\n\n        for i in range(n):\n            if len(adj[i]) != 2:\n                return False\n\n        seen = set([0])\n        prev = -1\n        cur = 0\n\n        for step in range(n):\n            nb = adj[cur]\n            if prev == -1:\n                nxt = nb[0]\n            elif nb[0] != prev:\n                nxt = nb[0]\n            else:\n                nxt = nb[1]\n\n            prev, cur = cur, nxt\n\n            if cur == 0:\n                return step == n - 1 and len(seen) == n\n            if cur in seen:\n                return False\n\n            seen.add(cur)\n\n        return False\n\n    def edges_to_tour(edges):\n        adj = [[] for _ in range(n)]\n        for u, v in edges:\n            adj[u].append(v)\n            adj[v].append(u)\n\n        start = 0\n        tour = [start]\n        prev = -1\n        cur = start\n\n        for _ in range(1, n):\n            nb = adj[cur]\n            if prev == -1:\n                nxt = nb[0]\n            elif nb[0] != prev:\n                nxt = nb[0]\n            else:\n                nxt = nb[1]\n\n            tour.append(nxt)\n            prev, cur = cur, nxt\n\n        return tuple(tour)\n\n    # 尝试切换少量 AB 环；只接受仍为单一哈密顿环且非父本复制的结果\n    if not broken and cycles:\n        tried = 0\n        for cycle_red, cycle_blue in cycles:\n            if tried >= 3:\n                break\n            tried += 1\n\n            trial = base_set.difference(cycle_red)\n            trial.update(cycle_blue)\n\n            if is_single_tour(trial):\n                if trial != e1 and trial != e2:\n                    return edges_to_tour(trial)\n\n    # 回退：改进的边重组，保留公共边并兼顾剩余度\n    adj_parent = [[] for _ in range(n)]\n    for u, v in e1:\n        adj_parent[u].append(v)\n        adj_parent[v].append(u)\n\n    for u, v in e2:\n        if v not in adj_parent[u]:\n            adj_parent[u].append(v)\n        if u not in adj_parent[v]:\n            adj_parent[v].append(u)\n\n    def edge_recombine(start):\n        unused = set(range(n))\n        unused.remove(start)\n\n        child = [start]\n        current = start\n\n        while unused:\n            best = -1\n            best_rank = 2\n            best_deg = n + 1\n            ties = 0\n\n            # 先看当前城市的父代邻接城市\n            for v in adj_parent[current]:\n                if v not in unused:\n                    continue\n\n                deg = 0\n                for w in adj_parent[v]:\n                    if w in unused:\n                        deg += 1\n\n                edge = (current, v) if current < v else (v, current)\n                rank = 0 if edge in common else 1\n\n                if rank < best_rank or (rank == best_rank and deg < best_deg):\n                    best = v\n                    best_rank = rank\n                    best_deg = deg\n                    ties = 1\n                elif rank == best_rank and deg == best_deg:\n                    ties += 1\n                    if rng.randrange(ties) == 0:\n                        best = v\n\n            if best == -1:\n                # 无可用父代邻边：跳到仍有父代边可用的最受限城市\n                best_key = None\n                ties = 0\n\n                for v in unused:\n                    deg = 0\n                    for w in adj_parent[v]:\n                        if w in unused:\n                            deg += 1\n\n                    key = (0 if deg > 0 else 1, deg)\n\n                    if best_key is None or key < best_key:\n                        best = v\n                        best_key = key\n                        ties = 1\n                    elif key == best_key:\n                        ties += 1\n                        if rng.randrange(ties) == 0:\n                            best = v\n\n            child.append(best)\n            unused.remove(best)\n            current = best\n\n        return tuple(child)\n\n    # 两次不同起点，按父代边（公共边加权）继承量择优\n    starts = [a[rng.randrange(n)], b[rng.randrange(n)]]\n    best_tour = None\n    best_score = -1\n\n    for start in starts:\n        tour = edge_recombine(start)\n        score = 0\n\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            edge = (u, v) if u < v else (v, u)\n\n            if edge in common:\n                score += 2\n            elif edge in union_edges:\n                score += 1\n\n        if score > best_score:\n            best_score = score\n            best_tour = tour\n\n    return best_tour\n",
+    "number": 5,
+    "digest": "6d11925881c1b6f678dfc045a37c568f4aef2fa3cfb751cdc5f82f8fd519b258",
+    "same_edges": 0.82,
+    "inherited": 0.9983118401206635,
+    "changed": 6.1875,
+    "score": 24.267892377513228,
+    "feedback": {
+      "eil51": [
+        8.450704225352112,
+        2.934272300469475,
+        2.808935914000358
+      ],
+      "kroA100": [
+        35.89183347429751,
+        -0.21849450239639623,
+        5.204255493499659
+      ],
+      "pr107": [
+        40.803105884477354,
+        6.366386023519858,
+        6.061819929500416
+      ],
+      "st70": [
+        11.92592592592593,
+        2.518518518518521,
+        3.4743101029998797
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # adj[x] = [a前驱, a后继, b前驱, b后继]，重复元素表示公共边\n    adj = [[] for _ in range(n)]\n    for i in range(n):\n        x = a[i]\n        adj[x].append(a[i - 1])\n        adj[x].append(a[(i + 1) % n])\n\n    for i in range(n):\n        x = b[i]\n        adj[x].append(b[i - 1])\n        adj[x].append(b[(i + 1) % n])\n\n    # 两父本是否表示同一个无向环（旋转、反向等价）\n    same_cycle = True\n    for x in range(n):\n        q = adj[x]\n        if not ((q[0] == q[2] and q[1] == q[3]) or\n                (q[0] == q[3] and q[1] == q[2])):\n            same_cycle = False\n            break\n    if same_cycle:\n        return tuple(a)\n\n    # 在少量随机样本中优先选较少处于公共边内部的起点\n    start = rng.randrange(n)\n    q = adj[start]\n    best_common = ((q[2] == q[0] or q[2] == q[1]) +\n                   (q[3] == q[0] or q[3] == q[1]))\n\n    for _ in range(7):\n        s = rng.randrange(n)\n        q = adj[s]\n        common = ((q[2] == q[0] or q[2] == q[1]) +\n                  (q[3] == q[0] or q[3] == q[1]))\n        if common < best_common:\n            start = s\n            best_common = common\n\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    # 删除起点\n    idx = pos[start]\n    last = remaining.pop()\n    if idx < len(remaining):\n        remaining[idx] = last\n        pos[last] = idx\n    pos[start] = -1\n\n    child = [start]\n    cur = start\n\n    while remaining:\n        m = len(remaining)\n\n        if m == 1:\n            child.append(remaining[0])\n            break\n\n        if m == 2:\n            x = remaining[0]\n            y = remaining[1]\n\n            qc = adj[cur]\n            qs = adj[start]\n\n            cx = ((qc[0] == x) + (qc[1] == x) +\n                  (qc[2] == x) + (qc[3] == x))\n            cy = ((qc[0] == y) + (qc[1] == y) +\n                  (qc[2] == y) + (qc[3] == y))\n            sx = ((qs[0] == x) + (qs[1] == x) +\n                  (qs[2] == x) + (qs[3] == x))\n            sy = ((qs[0] == y) + (qs[1] == y) +\n                  (qs[2] == y) + (qs[3] == y))\n\n            # 顺序 x,y：继承 cur-x 与 y-start\n            # 顺序 y,x：继承 cur-y 与 x-start\n            score_xy = cx + sy\n            score_yx = cy + sx\n\n            if score_xy > score_yx:\n                child.append(x)\n                child.append(y)\n            elif score_yx > score_xy:\n                child.append(y)\n                child.append(x)\n            else:\n                if rng.randrange(2) == 0:\n                    child.append(x)\n                    child.append(y)\n                else:\n                    child.append(y)\n                    child.append(x)\n            break\n\n        cand = []\n        weight = []\n\n        for x in adj[cur]:\n            if pos[x] == -1:\n                continue\n\n            found = -1\n            for k in range(len(cand)):\n                if cand[k] == x:\n                    found = k\n                    break\n\n            if found == -1:\n                cand.append(x)\n                weight.append(1)\n            else:\n                weight[found] += 1\n\n        if not cand:\n            nxt = remaining[rng.randrange(m)]\n        else:\n            best_weight = max(weight)\n            best_cities = []\n            for k in range(len(cand)):\n                if weight[k] == best_weight:\n                    best_cities.append(cand[k])\n\n            if len(best_cities) == 1:\n                nxt = best_cities[0]\n            else:\n                # 并列时优先选择剩余邻接度更小的城市，避免孤立链\n                min_degree = 5\n                keep = []\n\n                for x in best_cities:\n                    qx = adj[x]\n                    degree = 0\n\n                    if pos[qx[0]] != -1:\n                        degree += 1\n                    if pos[qx[1]] != -1 and qx[1] != qx[0]:\n                        degree += 1\n                    if (pos[qx[2]] != -1 and\n                            qx[2] != qx[0] and qx[2] != qx[1]):\n                        degree += 1\n                    if (pos[qx[3]] != -1 and\n                            qx[3] != qx[0] and\n                            qx[3] != qx[1] and\n                            qx[3] != qx[2]):\n                        degree += 1\n\n                    if degree < min_degree:\n                        min_degree = degree\n                        keep = [x]\n                    elif degree == min_degree:\n                        keep.append(x)\n\n                nxt = keep[rng.randrange(len(keep))]\n\n        idx = pos[nxt]\n        last = remaining.pop()\n        if idx < len(remaining):\n            remaining[idx] = last\n            pos[last] = idx\n        pos[nxt] = -1\n\n        child.append(nxt)\n        cur = nxt\n\n    return tuple(child)\n",
+    "number": 6,
+    "digest": "57f249c9a7d6bdb257dab41475406dfadefdc5db1d06ac1049e3a0c8b77ccf8a",
+    "same_edges": 0.8225,
+    "inherited": 0.9942009803921569,
+    "changed": 5.9075,
+    "score": 24.907867587890262,
+    "feedback": {
+      "eil51": [
+        7.042253521126763,
+        1.5258215962441257,
+        1.818158046499775
+      ],
+      "kroA100": [
+        37.933464899915414,
+        1.8231369232215044,
+        4.091646222500458
+      ],
+      "pr107": [
+        37.10019637496331,
+        2.663476514005815,
+        4.000606595499448
+      ],
+      "st70": [
+        17.555555555555557,
+        8.148148148148149,
+        2.3299573559997953
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return tuple(a)\n\n    # 两个父本的无向邻接\n    na = [None] * n\n    nb = [None] * n\n    for i in range(n):\n        x = a[i]\n        na[x] = [a[i - 1], a[(i + 1) % n]]\n        y = b[i]\n        nb[y] = [b[i - 1], b[(i + 1) % n]]\n\n    # 公共边\n    common = [[] for _ in range(n)]\n    same_cycle = True\n    for x in range(n):\n        bx = nb[x]\n        for y in na[x]:\n            if y == bx[0] or y == bx[1]:\n                common[x].append(y)\n        if len(common[x]) != 2:\n            same_cycle = False\n\n    if same_cycle:\n        return tuple(a)\n\n    # 将公共边路径收缩成片段\n    visited = [False] * n\n    comp_id = [-1] * n\n    paths = []\n\n    for s in range(n):\n        if visited[s]:\n            continue\n\n        stack = [s]\n        visited[s] = True\n        verts = []\n\n        while stack:\n            x = stack.pop()\n            verts.append(x)\n            for y in common[x]:\n                if not visited[y]:\n                    visited[y] = True\n                    stack.append(y)\n\n        if len(verts) == 1:\n            p = [verts[0]]\n        else:\n            start = verts[0]\n            for v in verts:\n                if len(common[v]) <= 1:\n                    start = v\n                    break\n\n            p = [start]\n            prev = -1\n            cur = start\n            while len(p) < len(verts):\n                nxt = -1\n                for y in common[cur]:\n                    if y != prev:\n                        nxt = y\n                        break\n                prev = cur\n                cur = nxt\n                p.append(cur)\n\n        cid = len(paths)\n        for v in p:\n            comp_id[v] = cid\n        paths.append(tuple(p))\n\n    m = len(paths)\n    if m <= 1:\n        return tuple(a)\n\n    # 合并两个父本的无向邻接，供片段出口查询\n    adj = [[] for _ in range(n)]\n    for x in range(n):\n        for y in na[x]:\n            if y not in adj[x]:\n                adj[x].append(y)\n        for y in nb[x]:\n            if y not in adj[x]:\n                adj[x].append(y)\n\n    used = [False] * m\n\n    # 随机选择起始片段，并选一个较好的出口方向\n    sc = rng.randrange(m)\n    sp = paths[sc]\n    remaining = m - 1\n\n    if len(sp) == 1:\n        forward = True\n    else:\n        df = 0\n        for z in adj[sp[-1]]:\n            if comp_id[z] != sc:\n                df += 1\n\n        dr = 0\n        for z in adj[sp[0]]:\n            if comp_id[z] != sc:\n                dr += 1\n\n        sf = (1 if df == 0 and remaining > 0 else 0, df)\n        sr = (1 if dr == 0 and remaining > 0 else 0, dr)\n\n        if sf < sr:\n            forward = True\n        elif sr < sf:\n            forward = False\n        else:\n            forward = (rng.randrange(2) == 0)\n\n    child = []\n\n    if forward:\n        for v in sp:\n            child.append(v)\n        current = sp[-1]\n    else:\n        i = len(sp) - 1\n        while i >= 0:\n            child.append(sp[i])\n            i -= 1\n        current = sp[0]\n\n    first_vertex = child[0]\n    used[sc] = True\n\n    while remaining > 0:\n        best_score = None\n        best_c = -1\n        best_entry = -1\n        ties = 0\n\n        # 优先使用当前片段出口处的父本连接\n        for y in adj[current]:\n            c = comp_id[y]\n            if used[c]:\n                continue\n\n            p = paths[c]\n            if len(p) > 1 and y != p[0] and y != p[-1]:\n                continue\n\n            if len(p) == 1:\n                exit_v = p[0]\n            elif y == p[0]:\n                exit_v = p[-1]\n            else:\n                exit_v = p[0]\n\n            onward = 0\n            for z in adj[exit_v]:\n                cz = comp_id[z]\n                if cz != c and not used[cz]:\n                    onward += 1\n\n            dead = 1 if onward == 0 and remaining > 1 else 0\n            close_bonus = 0\n            if remaining == 1 and first_vertex in adj[exit_v]:\n                close_bonus = 1\n\n            score = (dead, onward, -close_bonus)\n\n            if best_score is None or score < best_score:\n                best_score = score\n                best_c = c\n                best_entry = y\n                ties = 1\n            elif score == best_score:\n                ties += 1\n                if rng.randrange(ties) == 0:\n                    best_c = c\n                    best_entry = y\n\n        # 没有父本连接时，选一个出口剩余选择最少的未用片段\n        if best_c == -1:\n            best_score = None\n            ties = 0\n\n            for c in range(m):\n                if used[c]:\n                    continue\n\n                p = paths[c]\n                plen = len(p)\n                opts = 2 if plen > 1 else 1\n\n                for k in range(opts):\n                    if k == 0:\n                        entry = p[0]\n                        exit_v = p[-1] if plen > 1 else p[0]\n                    else:\n                        entry = p[-1]\n                        exit_v = p[0]\n\n                    onward = 0\n                    for z in adj[exit_v]:\n                        cz = comp_id[z]\n                        if cz != c and not used[cz]:\n                            onward += 1\n\n                    dead = 1 if onward == 0 and remaining > 1 else 0\n                    close_bonus = 0\n                    if remaining == 1 and first_vertex in adj[exit_v]:\n                        close_bonus = 1\n\n                    score = (dead, onward, -close_bonus)\n\n                    if best_score is None or score < best_score:\n                        best_score = score\n                        best_c = c\n                        best_entry = entry\n                        ties = 1\n                    elif score == best_score:\n                        ties += 1\n                        if rng.randrange(ties) == 0:\n                            best_c = c\n                            best_entry = entry\n\n        p = paths[best_c]\n\n        if len(p) == 1 or best_entry == p[0]:\n            for v in p:\n                child.append(v)\n            current = p[-1]\n        else:\n            i = len(p) - 1\n            while i >= 0:\n                child.append(p[i])\n                i -= 1\n            current = p[0]\n\n        used[best_c] = True\n        remaining -= 1\n\n    return tuple(child)\n",
+    "number": 7,
+    "digest": "b951850e1fd9815715793ef2d96f58c29e16d0dd54c5b817dc7c890637a06040",
+    "same_edges": 0.8325,
+    "inherited": 0.9944728506787331,
+    "changed": 6.1175,
+    "score": 25.36596336465232,
+    "feedback": {
+      "eil51": [
+        8.685446009389675,
+        3.1690140845070385,
+        2.1302877680000165
+      ],
+      "kroA100": [
+        34.20966074617048,
+        -1.9006672305234318,
+        3.829287769000075
+      ],
+      "pr107": [
+        42.86504299934542,
+        8.428323138387924,
+        3.4028478679992986
+      ],
+      "st70": [
+        15.70370370370371,
+        6.296296296296301,
+        2.6869630689998303
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n\n    if n <= 2 or a == b:\n        return tuple(a)\n\n    # 父本 A 的完整无向邻接表和边键\n    adj_a = [[] for _ in range(n)]\n    keys_a = set()\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        adj_a[u].append(v)\n        adj_a[v].append(u)\n        if u < v:\n            keys_a.add(u * n + v)\n        else:\n            keys_a.add(v * n + u)\n\n    # 父本 B 的边键\n    keys_b = set()\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if u < v:\n            keys_b.add(u * n + v)\n        else:\n            keys_b.add(v * n + u)\n\n    common = keys_a.intersection(keys_b)\n\n    # 旋转或反向等价：所有无向边均相同\n    if len(common) == n:\n        return tuple(a)\n\n    a_nc = [[] for _ in range(n)]\n    b_nc = [[] for _ in range(n)]\n    a_nc_edges = []\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if u < v:\n            key = u * n + v\n        else:\n            key = v * n + u\n        if key not in common:\n            a_nc[u].append(v)\n            a_nc[v].append(u)\n            a_nc_edges.append((u, v))\n\n        u = b[i]\n        v = b[(i + 1) % n]\n        if u < v:\n            key = u * n + v\n        else:\n            key = v * n + u\n        if key not in common:\n            b_nc[u].append(v)\n            b_nc[v].append(u)\n\n    total_nc = len(a_nc_edges)\n    if total_nc == 0:\n        return tuple(a)\n\n    # 翻转给定交替环；只有形成单一哈密顿环时才返回\n    def assemble(alist, blist):\n        adj = [row[:] for row in adj_a]\n\n        for u, v in alist:\n            adj[u].remove(v)\n            adj[v].remove(u)\n\n        for u, v in blist:\n            adj[u].append(v)\n            adj[v].append(u)\n\n        for v in range(n):\n            if len(adj[v]) != 2:\n                return None\n\n        seen = [False] * n\n        result = [0] * n\n        prev = -1\n        cur = 0\n\n        for i in range(n):\n            if seen[cur]:\n                return None\n            seen[cur] = True\n            result[i] = cur\n\n            row = adj[cur]\n            if prev == -1:\n                nxt = row[0]\n            elif row[0] == prev:\n                nxt = row[1]\n            elif row[1] == prev:\n                nxt = row[0]\n            else:\n                return None\n\n            prev, cur = cur, nxt\n\n        if cur != 0:\n            return None\n        return tuple(result)\n\n    # 多次随机配对，避免固定配对总是产生子环\n    for _round in range(3):\n        pair = [[] for _ in range(n)]\n        bad = False\n\n        for v in range(n):\n            al = a_nc[v]\n            bl = b_nc[v]\n\n            if len(al) != len(bl):\n                bad = True\n                break\n\n            deg = len(al)\n            if deg == 1:\n                pair[v].append((al[0], bl[0]))\n            elif deg == 2:\n                if rng.randrange(2) == 0:\n                    pair[v].append((al[0], bl[0]))\n                    pair[v].append((al[1], bl[1]))\n                else:\n                    pair[v].append((al[0], bl[1]))\n                    pair[v].append((al[1], bl[0]))\n            elif deg != 0:\n                bad = True\n                break\n\n        if bad:\n            break\n\n        # 将非公共边分解为 A/B 交替环\n        seen_a = set()\n        cycles = []\n        trace_ok = True\n\n        for su, sv in a_nc_edges:\n            if su < sv:\n                start_key = su * n + sv\n            else:\n                start_key = sv * n + su\n\n            if start_key in seen_a:\n                continue\n\n            seen_a.add(start_key)\n            alist = [(su, sv)]\n            blist = []\n\n            cu, cv = su, sv\n            steps = 0\n\n            while True:\n                steps += 1\n                if steps > n + 2:\n                    trace_ok = False\n                    break\n\n                # 从 A 边进入 cv，按配对选择一条 B 边离开\n                w = -1\n                for aa, bb in pair[cv]:\n                    if aa == cu:\n                        w = bb\n                        break\n                if w < 0:\n                    trace_ok = False\n                    break\n\n                blist.append((cv, w))\n\n                # 从 B 边进入 w，按配对选择一条 A 边离开\n                z = -1\n                for aa, bb in pair[w]:\n                    if bb == cv:\n                        z = aa\n                        break\n                if z < 0:\n                    trace_ok = False\n                    break\n\n                if w < z:\n                    next_key = w * n + z\n                else:\n                    next_key = z * n + w\n\n                if next_key in seen_a:\n                    if next_key != start_key:\n                        trace_ok = False\n                    break\n\n                seen_a.add(next_key)\n                alist.append((w, z))\n                cu, cv = w, z\n\n            if not trace_ok or len(alist) != len(blist):\n                trace_ok = False\n                break\n\n            cycles.append((alist, blist))\n\n        if not trace_ok or not cycles:\n            continue\n\n        m = len(cycles)\n\n        # 先尝试翻转单个交替环；跳过会完整变成 B 的情况\n        offset = rng.randrange(m)\n        limit = 4 if m > 4 else m\n\n        for t in range(limit):\n            idx = (offset + t) % m\n            alist, blist = cycles[idx]\n\n            if len(alist) >= total_nc:\n                continue\n\n            child = assemble(alist, blist)\n            if child is not None:\n                return child\n\n        # 单元翻转都产生子环时，再尝试少量多个交替环的组合翻转\n        if m >= 2:\n            for _ in range(2):\n                alist = []\n                blist = []\n                chosen = 0\n\n                for i in range(m):\n                    if rng.randrange(2) == 0:\n                        chosen += 1\n                        alist.extend(cycles[i][0])\n                        blist.extend(cycles[i][1])\n\n                if chosen == 0 or chosen == m:\n                    continue\n\n                child = assemble(alist, blist)\n                if child is not None:\n                    return child\n\n    # 无安全的混合结果时退化为父本之一\n    if rng.randrange(2) == 0:\n        return tuple(a)\n    return tuple(b)\n",
+    "number": 8,
+    "digest": "919510c57e17b4c89a27432ea84ee1b5758844e9ad2151abca93a2c34d6e9e65",
+    "same_edges": 0.8325,
+    "inherited": 1.0,
+    "changed": 4.0825,
+    "score": 26.813999881777836,
+    "feedback": {
+      "eil51": [
+        6.572769953051649,
+        1.0563380281690122,
+        1.7104301820008914
+      ],
+      "kroA100": [
+        39.126961751715065,
+        3.0166337750211554,
+        3.0697049569998853
+      ],
+      "pr107": [
+        46.88960115567795,
+        12.452881294720456,
+        3.3038667590008117
+      ],
+      "st70": [
+        14.666666666666671,
+        5.259259259259263,
+        2.307572545999392
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    # 合并两个父本的无向边；城市编号只作索引，不解释其数值意义\n    adj = [[] for _ in range(n)]\n    edge_codes = []\n    common_codes = set()\n    common_edges = []\n\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n\n            if v not in adj[u]:\n                adj[u].append(v)\n                adj[v].append(u)\n\n                if u < v:\n                    code = u * n + v\n                else:\n                    code = v * n + u\n                edge_codes.append(code)\n            else:\n                if u < v:\n                    code = u * n + v\n                else:\n                    code = v * n + u\n\n                if code not in common_codes:\n                    common_codes.add(code)\n                    common_edges.append(code)\n\n    # 无向边集相同即旋转/反向等价，直接退化返回\n    if len(common_codes) == n:\n        return tuple(a)\n\n    pool = common_edges if common_edges else edge_codes\n    best_child = None\n    best_score = (-1, -1)\n\n    # 两次独立构造，以保留父代边数为结构指标择优\n    for _ in range(2):\n        start_code = pool[rng.randrange(len(pool))]\n        u = start_code // n\n        v = start_code % n\n\n        unused = set(range(n))\n        unused.remove(u)\n        unused.remove(v)\n\n        # 左端以逆序保存，右端顺序保存\n        left_rev = [u]\n        right_part = [v]\n\n        while unused:\n            left_cur = left_rev[-1]\n            right_cur = right_part[-1]\n\n            best_key = None\n            best_side = 0\n            best_city = 0\n            ties = 0\n\n            # 从路径两端寻找父代邻边\n            for side, cur in ((0, left_cur), (1, right_cur)):\n                for x in adj[cur]:\n                    if x not in unused:\n                        continue\n\n                    # x 作为新端点后仍可用的父代邻居数\n                    degree = 0\n                    for y in adj[x]:\n                        if y in unused:\n                            degree += 1\n\n                    lo, hi = (x, cur) if x < cur else (cur, x)\n                    edge_code = lo * n + hi\n                    weight = 2 if edge_code in common_codes else 1\n\n                    # 先用最小剩余度避免死端，平局优先公共边\n                    key = (degree, -weight)\n\n                    if best_key is None or key < best_key:\n                        best_key = key\n                        best_side = side\n                        best_city = x\n                        ties = 1\n                    elif key == best_key:\n                        ties += 1\n                        if rng.randrange(ties) == 0:\n                            best_side = side\n                            best_city = x\n\n            if best_key is None:\n                # 两端均无父代邻边：优先选仍有父代延伸能力的受约束城市\n                positive_min = n + 1\n                positive_candidates = []\n                all_min = n + 1\n                all_candidates = []\n\n                for x in unused:\n                    degree = 0\n                    for y in adj[x]:\n                        if y in unused:\n                            degree += 1\n\n                    if degree < all_min:\n                        all_min = degree\n                        all_candidates = [x]\n                    elif degree == all_min:\n                        all_candidates.append(x)\n\n                    if degree > 0:\n                        if degree < positive_min:\n                            positive_min = degree\n                            positive_candidates = [x]\n                        elif degree == positive_min:\n                            positive_candidates.append(x)\n\n                candidates = (\n                    positive_candidates\n                    if positive_candidates\n                    else all_candidates\n                )\n                best_city = candidates[rng.randrange(len(candidates))]\n                best_side = rng.randrange(2)\n\n            if best_side == 0:\n                left_rev.append(best_city)\n            else:\n                right_part.append(best_city)\n\n            unused.remove(best_city)\n\n        child = tuple(list(reversed(left_rev)) + right_part)\n\n        # 统计闭合环中保留的父代边和公共边\n        kept = 0\n        kept_common = 0\n        for i in range(n):\n            x = child[i]\n            y = child[(i + 1) % n]\n\n            if y in adj[x]:\n                kept += 1\n                lo, hi = (x, y) if x < y else (y, x)\n                if lo * n + hi in common_codes:\n                    kept_common += 1\n\n        score = (kept, kept_common)\n        if score > best_score:\n            best_score = score\n            best_child = child\n\n    return best_child\n",
+    "number": 9,
+    "digest": "1fe476489e5a4af7140b1717edd2f36b3f795ab659fe0b07c148b0cc2e2cdf93",
+    "same_edges": 0.8275,
+    "inherited": 0.996751508295626,
+    "changed": 6.01,
+    "score": 25.579478574105977,
+    "feedback": {
+      "eil51": [
+        7.746478873239438,
+        2.230046948356801,
+        2.9709724000003916
+      ],
+      "kroA100": [
+        38.16135701531811,
+        2.0510290386242005,
+        5.990766405499016
+      ],
+      "pr107": [
+        38.336004333792296,
+        3.8992844728348004,
+        6.28412582349938
+      ],
+      "st70": [
+        18.074074074074062,
+        8.666666666666654,
+        4.235491419999562
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "number": 10,
+    "source": "",
+    "error": "empty response"
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # 每个城市在两个父本无向环中的两个邻居\n    pa = [None] * n\n    pb = [None] * n\n    for i in range(n):\n        pa[a[i]] = (a[i - 1], a[(i + 1) % n])\n        pb[b[i]] = (b[i - 1], b[(i + 1) % n])\n\n    # 合并邻接表；共有边只保留一次\n    adj = [[] for _ in range(n)]\n    for x in range(n):\n        lst = []\n        for w in pa[x]:\n            if w not in lst:\n                lst.append(w)\n        for w in pb[x]:\n            if w not in lst:\n                lst.append(w)\n        adj[x] = lst\n\n    # remaining 支持 O(1) 删除\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    start = rng.randrange(n)\n    idx = pos[start]\n    last = remaining.pop()\n    if idx < len(remaining):\n        remaining[idx] = last\n        pos[last] = idx\n    pos[start] = -1\n\n    child = [start]\n    cur = start\n\n    # 0/1: 剩余度优先（共有边破同分）\n    # 2:   折中\n    # 3:   共有边优先\n    mode = rng.randrange(4)\n\n    while remaining:\n        rlen = len(remaining)\n\n        # 末段直接枚举，尽量保留父代边并改善闭合边\n        if rlen == 1:\n            child.append(remaining[0])\n            return tuple(child)\n\n        if rlen == 2:\n            x, y = remaining[0], remaining[1]\n\n            s1 = ((x in pa[cur]) + (x in pb[cur]) +\n                  (y in pa[x]) + (y in pb[x]) +\n                  (start in pa[y]) + (start in pb[y]))\n\n            s2 = ((y in pa[cur]) + (y in pb[cur]) +\n                  (x in pa[y]) + (x in pb[y]) +\n                  (start in pa[x]) + (start in pb[x]))\n\n            if s1 > s2:\n                child.extend((x, y))\n            elif s2 > s1:\n                child.extend((y, x))\n            elif rng.randrange(2) == 0:\n                child.extend((x, y))\n            else:\n                child.extend((y, x))\n            return tuple(child)\n\n        if rlen == 3:\n            x, y, z = remaining[0], remaining[1], remaining[2]\n            options = (\n                (x, y, z), (x, z, y),\n                (y, x, z), (y, z, x),\n                (z, x, y), (z, y, x)\n            )\n\n            best_opt = None\n            best_score = -1\n            ties = 0\n\n            for opt in options:\n                u = cur\n                score = 0\n                for v in opt:\n                    score += (v in pa[u]) + (v in pb[u])\n                    u = v\n                score += (start in pa[u]) + (start in pb[u])\n\n                if score > best_score:\n                    best_score = score\n                    best_opt = opt\n                    ties = 1\n                elif score == best_score:\n                    ties += 1\n                    if rng.randrange(ties) == 0:\n                        best_opt = opt\n\n            child.extend(best_opt)\n            return tuple(child)\n\n        best = -1\n        best_score = None\n        ties = 0\n\n        for v in adj[cur]:\n            if pos[v] == -1:\n                continue\n\n            # v 在合并邻接表中尚未访问的邻居数\n            dv = 0\n            for w in adj[v]:\n                if pos[w] != -1:\n                    dv += 1\n\n            common = 1 if (v in pa[cur] and v in pb[cur]) else 0\n\n            if mode <= 1:\n                score = 2 * dv - common\n            elif mode == 2:\n                score = 2 * dv - 3 * common\n            else:\n                score = 10 * (1 - common) + dv\n\n            if best == -1 or score < best_score:\n                best = v\n                best_score = score\n                ties = 1\n            elif score == best_score:\n                ties += 1\n                if rng.randrange(ties) == 0:\n                    best = v\n\n        # 当前城市已无未访问的父代邻居：随机断链\n        if best == -1:\n            best = remaining[rng.randrange(len(remaining))]\n\n        child.append(best)\n\n        idx = pos[best]\n        last = remaining.pop()\n        if idx < len(remaining):\n            remaining[idx] = last\n            pos[last] = idx\n        pos[best] = -1\n\n        cur = best\n\n    return tuple(child)\n",
+    "number": 11,
+    "digest": "d57b9372c14a040f19022c382bec601a9b4acdd7d91875027a6fe0db2f8f3fa0",
+    "same_edges": 0.8225,
+    "inherited": 0.9938778280542987,
+    "changed": 5.98,
+    "score": 24.749102672112794,
+    "feedback": {
+      "eil51": [
+        10.2112676056338,
+        4.694835680751163,
+        3.0131594175009013
+      ],
+      "kroA100": [
+        32.301945305892296,
+        -3.8083826708016133,
+        5.312023956500525
+      ],
+      "pr107": [
+        46.260975554702846,
+        11.82425569374535,
+        5.398497180499362
+      ],
+      "st70": [
+        10.222222222222232,
+        0.8148148148148238,
+        3.7565610474994173
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n\n    # n<=3 时任意环在对称 TSP 意义下退化；相同父本无需重组\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # 两个父本的无向邻居\n    a0 = [0] * n\n    a1 = [0] * n\n    b0 = [0] * n\n    b1 = [0] * n\n\n    for i in range(n):\n        x = a[i]\n        a0[x] = a[i - 1]\n        a1[x] = a[(i + 1) % n]\n\n        y = b[i]\n        b0[y] = b[i - 1]\n        b1[y] = b[(i + 1) % n]\n\n    # 公共边优先；独有边放入随机候选表\n    common = []\n    unique = []\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if v == b0[u] or v == b1[u]:\n            common.append((u, v))\n        else:\n            unique.append((u, v))\n\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if not (v == a0[u] or v == a1[u]):\n            unique.append((u, v))\n\n    # 旋转或反向后的同一环路\n    if len(common) == n:\n        return tuple(a)\n\n    rng.shuffle(unique)\n    edges = common\n    edges.extend(unique)\n\n    # 多片段合并：每个顶点度<=2，且除最终闭环外不形成子环\n    deg = [0] * n\n    nb0 = [-1] * n\n    nb1 = [-1] * n\n    parent = list(range(n))\n    size = [1] * n\n    selected = 0\n\n    for u, v in edges:\n        if deg[u] == 2 or deg[v] == 2:\n            continue\n\n        ru = u\n        while parent[ru] != ru:\n            parent[ru] = parent[parent[ru]]\n            ru = parent[ru]\n\n        rv = v\n        while parent[rv] != rv:\n            parent[rv] = parent[parent[rv]]\n            rv = parent[rv]\n\n        # 会提前闭合子环\n        if ru == rv:\n            continue\n\n        if deg[u] == 0:\n            nb0[u] = v\n        else:\n            nb1[u] = v\n\n        if deg[v] == 0:\n            nb0[v] = u\n        else:\n            nb1[v] = u\n\n        deg[u] += 1\n        deg[v] += 1\n\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n\n        selected += 1\n        if selected == n - 1:\n            break\n\n    # 父本边不足以连成一条生成路径时，连接不同片段的端点\n    while selected < n - 1:\n        cand = [x for x in range(n) if deg[x] < 2]\n        if len(cand) < 2:\n            return tuple(a)\n\n        u = cand[rng.randrange(len(cand))]\n\n        ru = u\n        while parent[ru] != ru:\n            parent[ru] = parent[parent[ru]]\n            ru = parent[ru]\n\n        v = -1\n        rv = -1\n        start = rng.randrange(len(cand))\n\n        for k in range(len(cand)):\n            x = cand[(start + k) % len(cand)]\n            if x == u:\n                continue\n\n            rx = x\n            while parent[rx] != rx:\n                parent[rx] = parent[parent[rx]]\n                rx = parent[rx]\n\n            if rx != ru:\n                v = x\n                rv = rx\n                break\n\n        if v < 0:\n            return tuple(a)\n\n        if deg[u] == 0:\n            nb0[u] = v\n        else:\n            nb1[u] = v\n\n        if deg[v] == 0:\n            nb0[v] = u\n        else:\n            nb1[v] = u\n\n        deg[u] += 1\n        deg[v] += 1\n\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n\n        selected += 1\n\n    # 路径森林已合并为一条覆盖全部城市的路径；首尾隐式闭合成环\n    start = -1\n    for x in range(n):\n        if deg[x] == 1:\n            start = x\n            break\n\n    if start < 0:\n        return tuple(a)\n\n    route = [start]\n    prev = -1\n    cur = start\n\n    while len(route) < n:\n        x = nb0[cur]\n        y = nb1[cur]\n\n        if x != -1 and x != prev:\n            nxt = x\n        else:\n            nxt = y\n\n        if nxt < 0:\n            return tuple(a)\n\n        prev, cur = cur, nxt\n        route.append(cur)\n\n    return tuple(route)\n",
+    "number": 12,
+    "digest": "1d086cd184bb9c1ceca44d5a225e607920fc873f18909e670f6b29d84472dfdf",
+    "same_edges": 0.8175,
+    "inherited": 0.9857990196078431,
+    "changed": 6.3375,
+    "score": 20.7620748087603,
+    "feedback": {
+      "eil51": [
+        7.159624413145537,
+        1.6431924882629003,
+        1.5941707579995636
+      ],
+      "kroA100": [
+        31.36453340851424,
+        -4.745794568179669,
+        3.060099342500507
+      ],
+      "pr107": [
+        31.78340067264068,
+        -2.6533191883168143,
+        3.2747544159992685
+      ],
+      "st70": [
+        12.74074074074074,
+        3.333333333333332,
+        2.06197595499998
+      ]
+    },
+    "validation": 10.454524469359349,
+    "sha256": "a488f82177c963dae12cc854780a57f22a9d76a5f5111d9e4aeb586b801363ea"
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # 无向邻居表\n    a0 = [0] * n\n    a1 = [0] * n\n    b0 = [0] * n\n    b1 = [0] * n\n\n    for i in range(n):\n        x = a[i]\n        a0[x] = a[i - 1]\n        a1[x] = a[i + 1] if i + 1 < n else a[0]\n\n        y = b[i]\n        b0[y] = b[i - 1]\n        b1[y] = b[i + 1] if i + 1 < n else b[0]\n\n    # 公共边、A独有边、B独有边\n    common = []\n    ua = []\n\n    for i in range(n):\n        u = a[i]\n        v = a[0] if i + 1 == n else a[i + 1]\n        if v == b0[u] or v == b1[u]:\n            common.append((u, v))\n        else:\n            ua.append((u, v))\n\n    # 旋转或反向后的同一环路\n    if len(common) == n:\n        return tuple(a)\n\n    ub = []\n    for i in range(n):\n        u = b[i]\n        v = b[0] if i + 1 == n else b[i + 1]\n        if not (v == a0[u] or v == a1[u]):\n            ub.append((u, v))\n\n    best_nb0 = None\n    best_nb1 = None\n    best_start = -1\n    best_score = None\n    best_clone = False\n    best_total = -1\n\n    trial = 0\n    trial_limit = 2\n\n    while trial < trial_limit:\n        trial += 1\n\n        la = ua[:]\n        lb = ub[:]\n        rng.shuffle(la)\n        rng.shuffle(lb)\n\n        deg = [0] * n\n        nb0 = [-1] * n\n        nb1 = [-1] * n\n        parent = list(range(n))\n        size = [1] * n\n\n        selected = 0\n        used_common = 0\n        used_a = 0\n        used_b = 0\n\n        # 公共边先全部进入。除两父本为同一环外，它们不会形成子环。\n        for u, v in common:\n            if deg[u] == 0:\n                nb0[u] = v\n            else:\n                nb1[u] = v\n\n            if deg[v] == 0:\n                nb0[v] = u\n            else:\n                nb1[v] = u\n\n            deg[u] += 1\n            deg[v] += 1\n\n            ru = u\n            while parent[ru] != ru:\n                parent[ru] = parent[parent[ru]]\n                ru = parent[ru]\n\n            rv = v\n            while parent[rv] != rv:\n                parent[rv] = parent[parent[rv]]\n                rv = parent[rv]\n\n            if size[ru] < size[rv]:\n                ru, rv = rv, ru\n            parent[rv] = ru\n            size[ru] += size[rv]\n\n            selected += 1\n            used_common += 1\n\n        # A、B独有边交替交错，避免偏向单一父本\n        ia = 0\n        ib = 0\n        na = len(la)\n        nb = len(lb)\n        turn = rng.randrange(2)\n\n        while selected < n - 1 and (ia < na or ib < nb):\n            if ia >= na:\n                u, v = lb[ib]\n                ib += 1\n                src = 2\n            elif ib >= nb:\n                u, v = la[ia]\n                ia += 1\n                src = 1\n            elif turn == 0:\n                u, v = la[ia]\n                ia += 1\n                src = 1\n                turn = 1\n            else:\n                u, v = lb[ib]\n                ib += 1\n                src = 2\n                turn = 0\n\n            if deg[u] >= 2 or deg[v] >= 2:\n                continue\n\n            ru = u\n            while parent[ru] != ru:\n                parent[ru] = parent[parent[ru]]\n                ru = parent[ru]\n\n            rv = v\n            while parent[rv] != rv:\n                parent[rv] = parent[parent[rv]]\n                rv = parent[rv]\n\n            # 禁止提前形成子环\n            if ru == rv:\n                continue\n\n            if deg[u] == 0:\n                nb0[u] = v\n            else:\n                nb1[u] = v\n\n            if deg[v] == 0:\n                nb0[v] = u\n            else:\n                nb1[v] = u\n\n            deg[u] += 1\n            deg[v] += 1\n\n            if size[ru] < size[rv]:\n                ru, rv = rv, ru\n            parent[rv] = ru\n            size[ru] += size[rv]\n\n            selected += 1\n            if src == 1:\n                used_a += 1\n            else:\n                used_b += 1\n\n        # 父本边不足时，只在不同路径分量的开放端点间随机补边\n        ok = True\n        while selected < n - 1:\n            cand = [x for x in range(n) if deg[x] < 2]\n            if len(cand) < 2:\n                ok = False\n                break\n\n            u = cand[rng.randrange(len(cand))]\n\n            ru = u\n            while parent[ru] != ru:\n                parent[ru] = parent[parent[ru]]\n                ru = parent[ru]\n\n            pos = rng.randrange(len(cand))\n            clen = len(cand)\n            v = -1\n            rv = -1\n\n            for k in range(clen):\n                x = cand[(pos + k) % clen]\n                if x == u:\n                    continue\n\n                rx = x\n                while parent[rx] != rx:\n                    parent[rx] = parent[parent[rx]]\n                    rx = parent[rx]\n\n                if rx != ru:\n                    v = x\n                    rv = rx\n                    break\n\n            if v < 0:\n                ok = False\n                break\n\n            if deg[u] == 0:\n                nb0[u] = v\n            else:\n                nb1[u] = v\n\n            if deg[v] == 0:\n                nb0[v] = u\n            else:\n                nb1[v] = u\n\n            deg[u] += 1\n            deg[v] += 1\n\n            if size[ru] < size[rv]:\n                ru, rv = rv, ru\n            parent[rv] = ru\n            size[ru] += size[rv]\n\n            selected += 1\n\n        if not ok or selected != n - 1:\n            if trial == 2 and trial_limit == 2 and (\n                best_nb0 is None or best_clone or best_total < n - 1\n            ):\n                trial_limit = 3\n            continue\n\n        # 找到最终路径的两个端点；它们之间的隐式闭合边也计入父本保留度\n        e1 = -1\n        e2 = -1\n        for x in range(n):\n            if deg[x] == 1:\n                if e1 < 0:\n                    e1 = x\n                else:\n                    e2 = x\n                    break\n\n        if e1 < 0 or e2 < 0:\n            if trial == 2 and trial_limit == 2 and (\n                best_nb0 is None or best_clone or best_total < n - 1\n            ):\n                trial_limit = 3\n            continue\n\n        close_a = (e2 == a0[e1] or e2 == a1[e1])\n        close_b = (e2 == b0[e1] or e2 == b1[e1])\n\n        total_parent = used_common + used_a + used_b\n        if close_a or close_b:\n            total_parent += 1\n\n        cnt_a_only = used_a + (1 if close_a and not close_b else 0)\n        cnt_b_only = used_b + (1 if close_b and not close_a else 0)\n\n        cnt_a_edges = used_common + used_a + (1 if close_a else 0)\n        cnt_b_edges = used_common + used_b + (1 if close_b else 0)\n\n        # 避免直接复制某一父本\n        clone = (cnt_a_edges == n or cnt_b_edges == n)\n        imbalance = abs(cnt_a_only - cnt_b_only)\n\n        # 非克隆优先，其次保留父本边更多，再其次双方贡献更均衡\n        score = (0 if clone else 1, total_parent, -imbalance)\n\n        if best_score is None or score > best_score:\n            best_score = score\n            best_nb0 = nb0\n            best_nb1 = nb1\n            best_start = e1\n            best_clone = clone\n            best_total = total_parent\n\n        if trial == 2 and trial_limit == 2 and (\n            best_nb0 is None or best_clone or best_total < n - 1\n        ):\n            trial_limit = 3\n\n    if best_nb0 is None:\n        return tuple(a)\n\n    # 从保存的最佳路径端点顺序化\n    route = [best_start]\n    prev = -1\n    cur = best_start\n\n    while len(route) < n:\n        x = best_nb0[cur]\n        y = best_nb1[cur]\n\n        if x != -1 and x != prev:\n            nxt = x\n        elif y != -1 and y != prev:\n            nxt = y\n        else:\n            return tuple(a)\n\n        prev, cur = cur, nxt\n        route.append(cur)\n\n    return tuple(route)\n",
+    "number": 13,
+    "digest": "a91a0d2467a90777d3f715a6bab9a23bebbdf5deb9953e89f6f4a15c804b7abd",
+    "same_edges": 0.8125,
+    "inherited": 0.9886783559577677,
+    "changed": 6.085,
+    "score": 24.6814215318866,
+    "feedback": {
+      "eil51": [
+        9.741784037558688,
+        4.225352112676051,
+        2.0961249814999974
+      ],
+      "kroA100": [
+        34.1250822291138,
+        -1.9852457475801089,
+        3.0633893929989426
+      ],
+      "pr107": [
+        40.932893934947984,
+        6.496174073990488,
+        2.81018390600002
+      ],
+      "st70": [
+        13.925925925925931,
+        4.518518518518523,
+        2.5089918225012298
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    # 两父本的无向边并集邻接表；编号只作索引。\n    adj = [[] for _ in range(n)]\n    a_edges = set()\n\n    for i in range(n):\n        x = a[i]\n        y = a[(i + 1) % n]\n\n        if y not in adj[x]:\n            adj[x].append(y)\n        if x not in adj[y]:\n            adj[y].append(x)\n\n        if x < y:\n            a_edges.add(x * n + y)\n        else:\n            a_edges.add(y * n + x)\n\n    common = []\n    for i in range(n):\n        x = b[i]\n        y = b[(i + 1) % n]\n\n        if y not in adj[x]:\n            adj[x].append(y)\n        if x not in adj[y]:\n            adj[y].append(x)\n\n        if x < y:\n            key = x * n + y\n        else:\n            key = y * n + x\n\n        if key in a_edges:\n            common.append((x, y))\n\n    # 无向边集相同：旋转或反向等价。\n    if len(common) == n:\n        return tuple(a)\n\n    parent = list(range(n))\n    size = [1] * n\n    degree = [0] * n\n    nb1 = [-1] * n\n    nb2 = [-1] * n\n    components = n\n\n    # 固定共有边，先形成路径片段。\n    for x, y in common:\n        if degree[x] == 0:\n            nb1[x] = y\n        else:\n            nb2[x] = y\n        degree[x] += 1\n\n        if degree[y] == 0:\n            nb1[y] = x\n        else:\n            nb2[y] = x\n        degree[y] += 1\n\n        rx = x\n        while parent[rx] != rx:\n            parent[rx] = parent[parent[rx]]\n            rx = parent[rx]\n\n        ry = y\n        while parent[ry] != ry:\n            parent[ry] = parent[parent[ry]]\n            ry = parent[ry]\n\n        if rx != ry:\n            if size[rx] < size[ry]:\n                rx, ry = ry, rx\n            parent[ry] = rx\n            size[rx] += size[ry]\n            components -= 1\n\n    # 按并集度分桶，度低者优先；桶内顺序随机化。\n    buckets = [[], [], [], [], []]\n    for v in range(n):\n        d = len(adj[v])\n        if d > 4:\n            d = 4\n        buckets[d].append(v)\n\n    for bucket in buckets:\n        for i in range(len(bucket) - 1, 0, -1):\n            j = rng.randrange(i + 1)\n            bucket[i], bucket[j] = bucket[j], bucket[i]\n\n    # 尽量用父代边把不同片段连接成路径，禁止提前成环。\n    for bucket in buckets:\n        if components == 1:\n            break\n\n        for u in bucket:\n            if components == 1:\n                break\n            if degree[u] >= 2:\n                continue\n\n            au = adj[u]\n            m = len(au)\n            if m == 0:\n                continue\n\n            offset = rng.randrange(m)\n            for k in range(m):\n                if components == 1 or degree[u] >= 2:\n                    break\n\n                v = au[(offset + k) % m]\n                if v == u or degree[v] >= 2:\n                    continue\n\n                ru = u\n                while parent[ru] != ru:\n                    parent[ru] = parent[parent[ru]]\n                    ru = parent[ru]\n\n                rv = v\n                while parent[rv] != rv:\n                    parent[rv] = parent[parent[rv]]\n                    rv = parent[rv]\n\n                if ru == rv:\n                    continue\n\n                if degree[u] == 0:\n                    nb1[u] = v\n                else:\n                    nb2[u] = v\n                degree[u] += 1\n\n                if degree[v] == 0:\n                    nb1[v] = u\n                else:\n                    nb2[v] = u\n                degree[v] += 1\n\n                if size[ru] < size[rv]:\n                    ru, rv = rv, ru\n                parent[rv] = ru\n                size[ru] += size[rv]\n                components -= 1\n\n    # 父代边不足以合并片段时，随机连接不同分量的开放端点。\n    while components > 1:\n        opens = []\n        for v in range(n):\n            if degree[v] < 2:\n                opens.append(v)\n\n        m = len(opens)\n        if m < 2:\n            break\n\n        u = opens[rng.randrange(m)]\n\n        ru = u\n        while parent[ru] != ru:\n            parent[ru] = parent[parent[ru]]\n            ru = parent[ru]\n\n        v = -1\n        rv = -1\n        ties = 0\n\n        for cand in opens:\n            if cand == u:\n                continue\n\n            rc = cand\n            while parent[rc] != rc:\n                parent[rc] = parent[parent[rc]]\n                rc = parent[rc]\n\n            if rc != ru:\n                ties += 1\n                if rng.randrange(ties) == 0:\n                    v = cand\n                    rv = rc\n\n        if v < 0:\n            break\n\n        if degree[u] == 0:\n            nb1[u] = v\n        else:\n            nb2[u] = v\n        degree[u] += 1\n\n        if degree[v] == 0:\n            nb1[v] = u\n        else:\n            nb2[v] = u\n        degree[v] += 1\n\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n        components -= 1\n\n    # 此时应为一个覆盖全部城市的单一路径，按路径展开即可。\n    start = -1\n    for v in range(n):\n        if degree[v] == 1:\n            start = v\n            break\n\n    if start < 0:\n        return tuple(a)\n\n    child = [start]\n    prev = -1\n    cur = start\n\n    while len(child) < n:\n        x = nb1[cur]\n        if x != -1 and x != prev:\n            nxt = x\n        else:\n            nxt = nb2[cur]\n\n        if nxt == -1:\n            return tuple(a)\n\n        prev, cur = cur, nxt\n        child.append(cur)\n\n    return tuple(child)\n",
+    "number": 14,
+    "digest": "4dd364882634028e8caabf89dc10def8b54943a6405bf6c1595483733a8e2075",
+    "same_edges": 0.825,
+    "inherited": 0.9872153092006033,
+    "changed": 6.1875,
+    "score": 22.999457565842153,
+    "feedback": {
+      "eil51": [
+        12.323943661971825,
+        6.807511737089188,
+        2.176632371500091
+      ],
+      "kroA100": [
+        34.912132318391116,
+        -1.1981956583027937,
+        4.980480410999917
+      ],
+      "pr107": [
+        34.76175428300567,
+        0.32503442204817645,
+        4.8205840114997045
+      ],
+      "st70": [
+        9.999999999999996,
+        0.5925925925925881,
+        3.311649617000512
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # 随机交换父本，避免固定偏向第一个父本\n    if rng.randrange(2):\n        a, b = b, a\n    if a == b:\n        return tuple(a)\n\n    # 两个父本的无向邻居表\n    al = [0] * n\n    ar = [0] * n\n    bl = [0] * n\n    br = [0] * n\n\n    for i in range(n):\n        x = a[i]\n        al[x] = a[i - 1]\n        ar[x] = a[(i + 1) % n]\n\n        y = b[i]\n        bl[y] = b[i - 1]\n        br[y] = b[(i + 1) % n]\n\n    # 仅属于父本 A / B 的边邻接表（每个顶点至多 2 条）\n    ao0 = [-1] * n\n    ao1 = [-1] * n\n    bo0 = [-1] * n\n    bo1 = [-1] * n\n    acnt = [0] * n\n    bcnt = [0] * n\n    active = []\n\n    for x in range(n):\n        u = al[x]\n        v = ar[x]\n\n        if u != bl[x] and u != br[x]:\n            ao0[x] = u\n            acnt[x] = 1\n        if v != bl[x] and v != br[x]:\n            if acnt[x] == 0:\n                ao0[x] = v\n            else:\n                ao1[x] = v\n            acnt[x] += 1\n\n        u = bl[x]\n        v = br[x]\n\n        if u != al[x] and u != ar[x]:\n            bo0[x] = u\n            bcnt[x] = 1\n        if v != al[x] and v != ar[x]:\n            if bcnt[x] == 0:\n                bo0[x] = v\n            else:\n                bo1[x] = v\n            bcnt[x] += 1\n\n        if acnt[x] > 0:\n            active.append(x)\n\n    # 两个父本无向边集相同（包括旋转或反向）\n    if not active:\n        return tuple(a)\n\n    # 随机选择一条 A 独有边作为交替轨迹起点\n    s = active[rng.randrange(len(active))]\n    if acnt[s] == 1:\n        slot = 0\n    else:\n        slot = rng.randrange(2)\n\n    v = ao0[s] if slot == 0 else ao1[s]\n    if v < 0:\n        return tuple(a)\n\n    # 用位掩码记录每个顶点的 A/B 独有边是否已经使用\n    uam = [0] * n\n    ubm = [0] * n\n\n    uam[s] |= (1 << slot)\n\n    if ao0[v] == s:\n        bit = 1\n    elif ao1[v] == s:\n        bit = 2\n    else:\n        return tuple(a)\n\n    if uam[v] & bit:\n        return tuple(a)\n    uam[v] |= bit\n\n    ca = [(s, v)]\n    cb = []\n\n    cur = v\n    want_b = True\n    ok = False\n    steps = 0\n    limit = 2 * n + 4\n\n    # 交替沿 B、A、B、A... 边游走，直到以 B 边回到起点\n    while steps < limit:\n        if want_b:\n            cnt = bcnt[cur]\n            mask = ubm[cur]\n\n            if cnt == 1:\n                if mask & 1:\n                    break\n                sl = 0\n            elif cnt == 2:\n                avail = (~mask) & 3\n                if avail == 0:\n                    break\n                if avail == 3:\n                    sl = rng.randrange(2)\n                elif avail == 1:\n                    sl = 0\n                else:\n                    sl = 1\n            else:\n                break\n\n            w = bo0[cur] if sl == 0 else bo1[cur]\n            if w < 0:\n                break\n\n            ubm[cur] |= (1 << sl)\n\n            if bo0[w] == cur:\n                wbit = 1\n            elif bo1[w] == cur:\n                wbit = 2\n            else:\n                break\n\n            if ubm[w] & wbit:\n                break\n            ubm[w] |= wbit\n\n            cb.append((cur, w))\n            steps += 1\n\n            if w == s:\n                ok = True\n                break\n\n            cur = w\n            want_b = False\n\n        else:\n            cnt = acnt[cur]\n            mask = uam[cur]\n\n            if cnt == 1:\n                if mask & 1:\n                    break\n                sl = 0\n            elif cnt == 2:\n                avail = (~mask) & 3\n                if avail == 0:\n                    break\n                if avail == 3:\n                    sl = rng.randrange(2)\n                elif avail == 1:\n                    sl = 0\n                else:\n                    sl = 1\n            else:\n                break\n\n            w = ao0[cur] if sl == 0 else ao1[cur]\n            if w < 0:\n                break\n\n            uam[cur] |= (1 << sl)\n\n            if ao0[w] == cur:\n                wbit = 1\n            elif ao1[w] == cur:\n                wbit = 2\n            else:\n                break\n\n            if uam[w] & wbit:\n                break\n            uam[w] |= wbit\n\n            ca.append((cur, w))\n            steps += 1\n            cur = w\n            want_b = True\n\n    if not ok:\n        return tuple(a)\n\n    # 子代先复制父本 A，再按交替轨迹把 A 边替换成 B 边\n    c0 = al[:]\n    c1 = ar[:]\n\n    for u, v in ca:\n        if c0[u] == v:\n            c0[u] = -1\n        elif c1[u] == v:\n            c1[u] = -1\n        else:\n            return tuple(a)\n\n        if c0[v] == u:\n            c0[v] = -1\n        elif c1[v] == u:\n            c1[v] = -1\n        else:\n            return tuple(a)\n\n    for u, v in cb:\n        if c0[u] == -1:\n            c0[u] = v\n        elif c1[u] == -1:\n            c1[u] = v\n        else:\n            return tuple(a)\n\n        if c0[v] == -1:\n            c0[v] = u\n        elif c1[v] == -1:\n            c1[v] = u\n        else:\n            return tuple(a)\n\n    # 尝试直接读取为一个覆盖全部城市的环\n    used = [False] * n\n    used[0] = True\n    route = [0]\n    prev = -1\n    cur = 0\n\n    for _ in range(1, n):\n        x = c0[cur]\n        if x < 0 or x == prev:\n            x = c1[cur]\n\n        if x < 0 or used[x]:\n            break\n\n        used[x] = True\n        route.append(x)\n        prev, cur = cur, x\n    else:\n        if len(route) == n and (c0[cur] == 0 or c1[cur] == 0):\n            return tuple(route)\n\n    # 出现多个子环：每个子环选一条非公共边作为断点\n    seen = [False] * n\n    breaks = []\n    bad = False\n\n    for i in range(n):\n        if seen[i]:\n            continue\n\n        verts = []\n        cur = i\n        prev = -1\n\n        while not seen[cur]:\n            seen[cur] = True\n            verts.append(cur)\n\n            x = c0[cur]\n            if x < 0 or x == prev:\n                x = c1[cur]\n\n            if x < 0:\n                bad = True\n                break\n\n            prev, cur = cur, x\n\n        if bad or not verts or cur != i:\n            bad = True\n            break\n\n        m = len(verts)\n        pick_u = verts[0]\n        pick_v = verts[1 % m]\n        noncommon = 0\n\n        for j in range(m):\n            u = verts[j]\n            v = verts[(j + 1) % m]\n\n            if v != bl[u] and v != br[u]:\n                noncommon += 1\n                if rng.randrange(noncommon) == 0:\n                    pick_u = u\n                    pick_v = v\n\n        breaks.append((pick_u, pick_v))\n\n    if bad or len(breaks) < 2:\n        return tuple(a)\n\n    rng.shuffle(breaks)\n\n    # 断开每个子环的一条边\n    for u, v in breaks:\n        if c0[u] == v:\n            c0[u] = -1\n        elif c1[u] == v:\n            c1[u] = -1\n        else:\n            return tuple(a)\n\n        if c0[v] == u:\n            c0[v] = -1\n        elif c1[v] == u:\n            c1[v] = -1\n        else:\n            return tuple(a)\n\n    # 将各路径片段首尾串接成一个环\n    cnt_breaks = len(breaks)\n\n    for j in range(cnt_breaks):\n        p = breaks[j][1]\n        q = breaks[(j + 1) % cnt_breaks][0]\n\n        if c0[p] == -1:\n            c0[p] = q\n        elif c1[p] == -1:\n            c1[p] = q\n        else:\n            return tuple(a)\n\n        if c0[q] == -1:\n            c0[q] = p\n        elif c1[q] == -1:\n            c1[q] = p\n        else:\n            return tuple(a)\n\n    # 最终验证并读取路线\n    used = [False] * n\n    used[0] = True\n    route = [0]\n    prev = -1\n    cur = 0\n\n    for _ in range(1, n):\n        x = c0[cur]\n        if x < 0 or x == prev:\n            x = c1[cur]\n\n        if x < 0 or used[x]:\n            return tuple(a)\n\n        used[x] = True\n        route.append(x)\n        prev, cur = cur, x\n\n    if len(route) != n or (c0[cur] != 0 and c1[cur] != 0):\n        return tuple(a)\n\n    return tuple(route)\n",
+    "number": 15,
+    "digest": "75adbaa2786556e97ca7ddc156f27ca83510a0e0aced7c318a3b9821ccf70e62",
+    "same_edges": 0.855,
+    "inherited": 0.9949536199095023,
+    "changed": 5.735,
+    "score": 26.27749833144329,
+    "feedback": {
+      "eil51": [
+        8.333333333333325,
+        2.816901408450688,
+        0.7468724694999764
+      ],
+      "kroA100": [
+        40.63292923597406,
+        4.522601259280151,
+        1.724466595499507
+      ],
+      "pr107": [
+        38.06965668239171,
+        3.632936821434214,
+        1.5147232419994907
+      ],
+      "st70": [
+        18.074074074074076,
+        8.666666666666668,
+        1.2789346039999145
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n\n    # n <= 3 时环结构退化；旋转/反向等价也由后面的边集判断处理\n    if n <= 3:\n        return tuple(a)\n\n    # 构造双亲的无向边集\n    ea = set()\n    eb = set()\n    ea_list = []\n    eb_list = []\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if u > v:\n            u, v = v, u\n        e = (u, v)\n        if e not in ea:\n            ea.add(e)\n            ea_list.append(e)\n\n        u = b[i]\n        v = b[(i + 1) % n]\n        if u > v:\n            u, v = v, u\n        e = (u, v)\n        if e not in eb:\n            eb.add(e)\n            eb_list.append(e)\n\n    # 旋转或反向后的同一环，无需重组\n    if ea == eb:\n        return tuple(a)\n\n    # 双亲的独有边邻接表；公共边不在交替图中\n    a_only = [[] for _ in range(n)]\n    b_only = [[] for _ in range(n)]\n    a_only_edges = []\n\n    for u, v in ea_list:\n        if (u, v) not in eb:\n            a_only_edges.append((u, v))\n            a_only[u].append(v)\n            a_only[v].append(u)\n\n    for u, v in eb_list:\n        if (u, v) not in ea:\n            b_only[u].append(v)\n            b_only[v].append(u)\n\n    if not a_only_edges:\n        return tuple(a)\n\n    # 每个顶点上双亲独有边的数目必须相等；\n    # 度为 2 的位置随机交换 B 边，等价于随机选择交替配对\n    for x in range(n):\n        if len(a_only[x]) != len(b_only[x]):\n            return tuple(a)\n        if len(b_only[x]) == 2 and rng.randrange(2) == 0:\n            b_only[x][0], b_only[x][1] = b_only[x][1], b_only[x][0]\n\n    # 随机选一条 A 独有边作为交替环的起点\n    start_u, start_v = a_only_edges[rng.randrange(len(a_only_edges))]\n\n    prev = start_u\n    cur = start_v\n    cycle_a = [(start_u, start_v)]\n    cycle_b = []\n\n    closed = False\n    steps = 0\n\n    # 沿 A -> B -> A -> B 交替前进，直到回到起始 A 边\n    while steps <= n + 2:\n        la = a_only[cur]\n        idx = -1\n        if len(la) > 0 and la[0] == prev:\n            idx = 0\n        elif len(la) > 1 and la[1] == prev:\n            idx = 1\n\n        if idx < 0 or idx >= len(b_only[cur]):\n            return tuple(a)\n\n        w = b_only[cur][idx]\n        if cur < w:\n            cycle_b.append((cur, w))\n        else:\n            cycle_b.append((w, cur))\n\n        lb = b_only[w]\n        j = -1\n        if len(lb) > 0 and lb[0] == cur:\n            j = 0\n        elif len(lb) > 1 and lb[1] == cur:\n            j = 1\n\n        if j < 0 or j >= len(a_only[w]):\n            return tuple(a)\n\n        z = a_only[w][j]\n\n        # 回到同一条起始 A 边的配对位置才表示该交替环闭合\n        if w == start_u and z == start_v:\n            closed = True\n            break\n\n        if w < z:\n            cycle_a.append((w, z))\n        else:\n            cycle_a.append((z, w))\n\n        prev, cur = w, z\n        steps += 1\n\n    if not closed:\n        return tuple(a)\n\n    # 随机选一个亲本为底，替换该交替环上的边\n    if rng.randrange(2) == 0:\n        child = set(ea)\n        for e in cycle_a:\n            child.discard(e)\n        for e in cycle_b:\n            child.add(e)\n    else:\n        child = set(eb)\n        for e in cycle_b:\n            child.discard(e)\n        for e in cycle_a:\n            child.add(e)\n\n    if len(child) != n:\n        return tuple(a)\n\n    # 从子代边集恢复邻接表和各个环\n    adj = [[] for _ in range(n)]\n    for u, v in child:\n        adj[u].append(v)\n        adj[v].append(u)\n\n    for x in range(n):\n        if len(adj[x]) != 2:\n            return tuple(a)\n\n    seen = [False] * n\n    cycles = []\n    bad = False\n\n    for s in range(n):\n        if seen[s]:\n            continue\n\n        cyc = []\n        prev = -1\n        cur = s\n\n        while True:\n            if seen[cur]:\n                bad = True\n                break\n\n            seen[cur] = True\n            cyc.append(cur)\n\n            x0 = adj[cur][0]\n            x1 = adj[cur][1]\n            nxt = x0 if x0 != prev else x1\n\n            if nxt == s:\n                break\n\n            prev, cur = cur, nxt\n\n        if bad:\n            break\n\n        if len(cyc) < 3:\n            bad = True\n            break\n\n        cycles.append(cyc)\n\n    if bad or not cycles:\n        return tuple(a)\n\n    if len(cycles) == 1:\n        return tuple(cycles[0])\n\n    # 子环修复：每次选两个环，各切一条边后交叉重连。\n    # 若某环存在非公共边，则优先切非公共边以保留双亲共同结构。\n    common = ea & eb\n\n    while len(cycles) > 1:\n        p = rng.randrange(len(cycles))\n        c1 = cycles.pop(p)\n        q = rng.randrange(len(cycles))\n        c2 = cycles.pop(q)\n\n        m1 = len(c1)\n        m2 = len(c2)\n\n        cand1 = []\n        for k in range(m1):\n            x = c1[k]\n            y = c1[(k + 1) % m1]\n            e = (x, y) if x < y else (y, x)\n            if e not in common:\n                cand1.append(k)\n\n        if cand1:\n            i = cand1[rng.randrange(len(cand1))]\n        else:\n            i = rng.randrange(m1)\n\n        cand2 = []\n        for k in range(m2):\n            x = c2[k]\n            y = c2[(k + 1) % m2]\n            e = (x, y) if x < y else (y, x)\n            if e not in common:\n                cand2.append(k)\n\n        if cand2:\n            j = cand2[rng.randrange(len(cand2))]\n        else:\n            j = rng.randrange(m2)\n\n        # 从 c1 的切口后继开始，沿原方向绕回切口前驱\n        p1 = [c1[(i + 1 + t) % m1] for t in range(m1)]\n\n        # 两种交叉连接方式随机选一种\n        if rng.randrange(2) == 0:\n            p2 = [c2[(j + 1 + t) % m2] for t in range(m2)]\n        else:\n            p2 = [c2[(j - t) % m2] for t in range(m2)]\n\n        cycles.append(p1 + p2)\n\n    return tuple(cycles[0])\n",
+    "number": 16,
+    "digest": "cf62d9e3df8fb7cde5be47cbe2575ee61d323a2301a607fdfcaf5a56c93e023b",
+    "same_edges": 0.87,
+    "inherited": 0.9957737556561086,
+    "changed": 6.02,
+    "score": 28.183109376227087,
+    "feedback": {
+      "eil51": [
+        9.6244131455399,
+        4.107981220657264,
+        2.1752538884993555
+      ],
+      "kroA100": [
+        38.790997086739964,
+        2.680669110046054,
+        3.8733716104998166
+      ],
+      "pr107": [
+        53.131842087443296,
+        18.6951222264858,
+        4.205586362500071
+      ],
+      "st70": [
+        11.185185185185187,
+        1.7777777777777786,
+        2.2883496645008563
+      ]
+    }
+  }
+]

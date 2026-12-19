@@ -1,0 +1,29 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以“局部小段迁移 + 可选段内翻转”为主，保持路线首尾锚点，避免产生纯旋转；迁移位置主要限制在附近窗口内，小概率放开到整条路线，以兼顾精细调整和探索。另以低概率执行保持首元素的四段双桥重排，提供全局跳出能力；并以有界短段翻转提供二交换式微调。全程只做随机切片重排，不评估路线长度、不做局部搜索。\n\n退化情况：`n < 4` 原样返回；小规模下禁用双桥和/或短段翻转；若迁移窗口内没有不同于原缺口的插入点，则退化为内部相邻交换。所有分支仅重排现有元素，因此输出仍为覆盖每个城市恰好一次的元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    u = rng.random()\n\n    # 低频四段双桥：A + D + C + B，改变四个边界邻接并保持首元素锚定\n    if n >= 8 and u < 0.08:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n        return tour[:a] + tour[c:] + tour[b:c] + tour[a:b]\n\n    # 有界短段翻转：类似局部二交换，但不允许覆盖首尾，避免纯旋转\n    if n >= 5 and u < 0.32:\n        cap = min(10, max(2, n // 8))\n        seg_len = rng.randrange(2, cap + 1)\n        i = rng.randrange(1, n - seg_len)\n        return (\n            tour[:i]\n            + tour[i:i + seg_len][::-1]\n            + tour[i + seg_len:]\n        )\n\n    # 主机制：内部短段重定位；段长偏向 1，其次 2、3\n    max_len = min(3, n - 3)\n    seg_len = 1\n    z = rng.random()\n    if z > 0.55 and max_len >= 2:\n        seg_len = 2\n    if z > 0.85 and max_len >= 3:\n        seg_len = 3\n\n    i = rng.randrange(1, n - seg_len)\n    seg = tour[i:i + seg_len]\n    rest = tour[:i] + tour[i + seg_len:]\n    m = len(rest)\n\n    # 段内顺序通常保持，小概率翻转，增加三边界重连的多样性\n    if seg_len > 1 and rng.random() < 0.40:\n        seg = seg[::-1]\n\n    # 多数情况下只在原缺口附近迁移；小概率允许全环迁移\n    radius = min(12, max(3, n // 8))\n    if rng.random() < 0.15:\n        lo, hi = 1, m - 1\n    else:\n        lo = max(1, i - radius)\n        hi = min(m - 1, i + radius)\n\n    candidates = []\n    for k in range(lo, hi + 1):\n        # k == i 会把段插回原缺口，不属于有效迁移\n        if k != i:\n            candidates.append(k)\n\n    # 退化：无可用迁移缺口时，交换两个内部相邻城市\n    if not candidates:\n        return tour[:1] + (tour[2], tour[1]) + tour[3:]\n\n    k = candidates[rng.randrange(len(candidates))]\n    return rest[:k] + seg + rest[k:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 20561,
+    "prompt_tokens": 1208,
+    "total_tokens": 21769,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 19769,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 952
+  },
+  "seconds": 101.22095768100007,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n融合两个父本的思路\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    # 低概率做较大的相邻内部块交换；首尾保持不动，避免纯旋转\n    if n >= 5 and rng.random() < 0.10:\n        i, j, k = sorted(rng.sample(range(1, n), 3))\n        return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n\n    # 主机制：内部小段重定位，保持段内顺序\n    max_len = min(3, n - 3)\n    if max_len < 1:\n        return tour\n\n    seg_len = rng.randrange(1, max_len + 1)\n\n    # 段必须完全位于内部：起点为 1 .. n-seg_len-1\n    i = rng.randrange(1, n - seg_len)\n    seg = tour[i:i + seg_len]\n    rest = tour[:i] + tour[i + seg_len:]\n\n    m = len(rest)\n    # 插入缺口限制在 1 .. m-1，并排除原缺口 i\n    # 候选数为 m-2；q 映射到排除 i 后的内部缺口\n    q = rng.randrange(m - 2)\n    if q < i - 1:\n        k = q + 1\n    else:\n        k = q + 2\n\n    return rest[:k] + seg + rest[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.741784037558688, 4.225352112676051, 1.077170575499622], \"kroA100\": [63.87322620054506, 27.762898223851153, 1.5548391619995527], \"pr107\": [44.324312123332504, 9.887592262375009, 1.6777422204995673], \"st70\": [25.407407407407412, 16.000000000000004, 1.1804468620002808]}\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    # 中小规模：短连续段迁移，可选翻转，破坏较小\n    if n <= 80:\n        max_len = min(3, n // 2)\n        seg_len = rng.randrange(1, max_len + 1)\n\n        # 避开首尾切口，减少纯旋转等价\n        i = rng.randrange(1, n - seg_len)\n        seg = tour[i:i + seg_len]\n        rest = tour[:i] + tour[i + seg_len:]\n\n        m = len(rest)\n        # 在 rest 的循环缺口中选择，并排除原缺口 i\n        q = rng.randrange(m - 1)\n        k = q if q < i else q + 1\n\n        if seg_len > 1 and rng.randrange(2):\n            seg = seg[::-1]\n\n        return rest[:k] + seg + rest[k:]\n\n    # 较大规模：交换两个非空连续块，改变更多邻接关系\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [11.032863849765251, 5.516431924882614, 1.094136153999898], \"kroA100\": [66.62202800488676, 30.51170002819285, 1.5268836114992155], \"pr107\": [54.24689072974742, 19.810170868789925, 1.8725108144999467], \"st70\": [22.296296296296305, 12.888888888888896, 1.469350239999585]}",
+  "parents": [
+    "d8230d28eae268c0f40727772985578ef5dc5497f9fc5da8d721c7371a25b397",
+    "cec149bee7d01bb2a0d4ef386ff21c90006e3e6e36f93f6a9b7b3eb08487a21e"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用“无向邻接边重组 + 度启发式”的 crossover：把两个父代路线看作无向环边集，为每个城市记录其在两父代中的邻接点。构造子代时随机选起点，每一步优先继承两父代共有的未访问邻边；否则在任一父代提供的未访问邻边中，选择剩余可选邻边最少的候选，以降低产生孤立碎片和坏连接的概率；同度时随机，并略微偏向当前延续的父代。若当前城市没有父代未访问邻边，则沿当前优先父代的环序随机方向跳到最近的未访问城市。最后一条边自然闭合。退化情况：`n < 4` 或两父代相同直接返回 `a`；两父代仅为旋转/反向等价时会重建等价环；所有无候选情形都有父代环序跳转兜底，输出始终是完整排列。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n < 4 or a == b:\n        return tuple(a)\n\n    adj_a = [None] * n\n    adj_b = [None] * n\n    pos_a = [0] * n\n    pos_b = [0] * n\n\n    for i in range(n):\n        x = a[i]\n        adj_a[x] = (a[(i - 1) % n], a[(i + 1) % n])\n        pos_a[x] = i\n\n        y = b[i]\n        adj_b[y] = (b[(i - 1) % n], b[(i + 1) % n])\n        pos_b[y] = i\n\n    start = a[rng.randrange(n)]\n    child = [start]\n    used = {start}\n    cur = start\n    pref = rng.randrange(2)\n\n    while len(child) < n:\n        aa = adj_a[cur]\n        bb = adj_b[cur]\n\n        common = []\n        for x in aa:\n            if x not in used and (x == bb[0] or x == bb[1]):\n                if x not in common:\n                    common.append(x)\n\n        if common:\n            nxt = common[rng.randrange(len(common))]\n        else:\n            pool = []\n            for x in aa:\n                if x not in used:\n                    pool.append(x)\n            for x in bb:\n                if x not in used and x not in pool:\n                    pool.append(x)\n\n            if pool:\n                best = []\n                best_deg = 5\n\n                for x in pool:\n                    nb = []\n                    for y in adj_a[x]:\n                        if y not in used and y not in nb:\n                            nb.append(y)\n                    for y in adj_b[x]:\n                        if y not in used and y not in nb:\n                            nb.append(y)\n\n                    d = len(nb)\n                    if d < best_deg:\n                        best_deg = d\n                        best = [x]\n                    elif d == best_deg:\n                        best.append(x)\n\n                pref_adj = aa if pref == 0 else bb\n                preferred_best = []\n                for x in best:\n                    if x == pref_adj[0] or x == pref_adj[1]:\n                        preferred_best.append(x)\n\n                if preferred_best:\n                    best = preferred_best\n\n                nxt = best[rng.randrange(len(best))]\n\n                in_a = (nxt == aa[0] or nxt == aa[1])\n                in_b = (nxt == bb[0] or nxt == bb[1])\n                if in_a and not in_b:\n                    pref = 0\n                elif in_b and not in_a:\n                    pref = 1\n            else:\n                if pref == 0:\n                    tour = a\n                    pos = pos_a\n                else:\n                    tour = b\n                    pos = pos_b\n\n                p = pos[cur]\n                step = 1 if rng.randrange(2) == 0 else -1\n                nxt = None\n\n                for d in range(1, n):\n                    x = tour[(p + step * d) % n]\n                    if x not in used:\n                        nxt = x\n                        break\n\n                if nxt is None:\n                    for x in a:\n                        if x not in used:\n                            nxt = x\n                            break\n\n        child.append(nxt)\n        used.add(nxt)\n        cur = nxt\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 11251,
+    "prompt_tokens": 311,
+    "total_tokens": 11562,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 10299,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 51.48089291500037,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

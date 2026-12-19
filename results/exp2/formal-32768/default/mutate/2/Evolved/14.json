@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以“环上短块插入”为主（块长偏向 1，等价于受控的 relocate），辅以环上 2-opt 反转（只取不超过半圈，避免与反向路线重复），低概率执行四断点双桥式重排。最后将路线规范化为从城市 0 开始，并统一反向方向；这只是表示规范化，不改变对称 TSP 的环路线，但能减轻顺序交叉因随机旋转而失配的问题。退化情况：\\(n\\le 2\\) 无不同环；\\(n=3\\) 的无向三环边集相同；双桥在 \\(n<7\\) 时降级为 2-opt；若操作恰好只产生旋转/反向等价路线，则随机交换两个城市重试。插入操作排除了原空隙，反转长度限制在半圈内。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    # 规范表示：固定城市 0 在首位，并统一环方向\n    def canonical(seq):\n        m = len(seq)\n        if m <= 1:\n            return seq\n        idx = seq.index(0)\n        r = seq[idx:] + seq[:idx]\n        if m >= 3 and r[1] > r[-1]:\n            r = (r[0],) + r[:0:-1]\n        return r\n\n    if n <= 3:\n        return canonical(t) if n == 3 else t\n\n    base = canonical(t)\n    op = rng.randrange(100)\n\n    # 58%：环上短块插入；块长 1 最常见，可随机反向块\n    if op < 58:\n        r = rng.randrange(100)\n        if r < 55:\n            k = 1\n        elif r < 85:\n            k = 2\n        else:\n            k = 3\n\n        if k > n - 2:\n            k = n - 2\n        if k < 1:\n            k = 1\n\n        start = rng.randrange(n)\n        seg = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        if k > 1 and rng.randrange(2) == 0:\n            seg = seg[::-1]\n\n        # 原空隙在 rest 的首尾之间，排除它\n        pos = rng.randrange(1, len(rest))\n        cand = rest[:pos] + seg + rest[pos:]\n\n    # 34%：环上 2-opt 反转，长度只取 2..n//2\n    elif op < 92:\n        maxk = n // 2\n        if maxk < 2:\n            cand = t\n        else:\n            k = rng.randint(2, maxk)\n            start = rng.randrange(n)\n            seg = tuple(t[(start + d) % n] for d in range(k))[::-1]\n            rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n            cand = seg + rest\n\n    # 8%：四断点双桥式重排；小 n 降级为 2-opt\n    else:\n        if n < 7:\n            start = rng.randrange(n)\n            seg = tuple(t[(start + d) % n] for d in range(2))[::-1]\n            rest = tuple(t[(start + 2 + d) % n] for d in range(n - 2))\n            cand = seg + rest\n        else:\n            a, b, c = sorted(rng.sample(range(1, n), 3))\n            # A + reverse(C) + B + D\n            cand = t[:a] + t[b:c][::-1] + t[a:b] + t[c:]\n\n    cand = canonical(tuple(cand))\n\n    if cand != base:\n        return cand\n\n    # 旋转/反向等价导致的退化：随机交换两个城市重试\n    for _ in range(3):\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        alt = canonical(tuple(arr))\n        if alt != base:\n            return alt\n\n    # 极小概率兜底\n    arr = list(base)\n    i = rng.randrange(1, n - 1)\n    arr[i], arr[i + 1] = arr[i + 1], arr[i]\n    return canonical(tuple(arr))\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 11246,
+    "prompt_tokens": 857,
+    "total_tokens": 12103,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 10221,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 640
+    },
+    "prompt_cache_hit_tokens": 640,
+    "prompt_cache_miss_tokens": 217
+  },
+  "seconds": 57.588295288000154,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    if n < 4:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    op = rng.randrange(100)\n\n    # 65%：循环连续小块重定位，块长 1..3，排除原来的循环插入空隙\n    if op < 65:\n        k = rng.randint(1, min(3, n - 2))\n        start = rng.randrange(n)\n\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        # n-k >= 2，故 1..len(rest)-1 非空，且不同于原循环位置\n        pos = rng.randrange(1, len(rest))\n        return rest[:pos] + segment + rest[pos:]\n\n    # 23%：随机短区间反转，限制长度以避免整圈反转退化\n    if op < 88:\n        length = rng.randint(2, min(5, n - 1))\n        start = rng.randrange(n - length + 1)\n        return t[:start] + t[start:start + length][::-1] + t[start + length:]\n\n    # 12%：切分为 A/B/C/D 并交换中间相邻两块：A + C + B + D\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return t[:a] + t[b:c] + t[a:b] + t[c:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [14.671361502347423, 9.154929577464786, 0.8246497255004215], \"kroA100\": [43.54383986467437, 7.433511887980458, 1.5752487150002707], \"pr107\": [34.46493465453806, 0.028214793580566777, 1.6102530665002632], \"st70\": [22.07407407407407, 12.66666666666666, 1.2346239775006325]}",
+  "parents": [
+    "e2e75ff3e235f740aa97170e99dd20e21b3be3b695172521cec94cd39a21a7c9"
+  ]
+}

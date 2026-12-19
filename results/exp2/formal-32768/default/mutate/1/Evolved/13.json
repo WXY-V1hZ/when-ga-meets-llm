@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以当前路线首城市作为循环锚点，主操作为 1–3 个连续城市的小段重定位（3-opt/Or-opt 型），约 35% 概率同时翻转该小段；约 12% 概率执行 4 断点的双桥型交换，交换两个不相邻内部段并小概率翻转，用于跳出局部最优。首城市始终保留在原位，避免产生纯旋转；重定位时排除原缺口，避免无效变异。退化情况：`n < 4` 直接返回；`n = 4` 只做单城市重定位；`n = 5` 禁用双桥；所有分支只切片和重排，输出仍为覆盖全部城市一次的元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    # 低概率 4 断点双桥：交换两个不相邻内部段\n    if n >= 6 and rng.random() < 0.12:\n        p, q, r, s = sorted(rng.sample(range(1, n + 1), 4))\n        left = tour[:p]\n        seg_b = tour[p:q]\n        middle = tour[q:r]\n        seg_d = tour[r:s]\n        right = tour[s:]\n\n        if len(seg_b) > 1 and rng.random() < 0.25:\n            seg_b = seg_b[::-1]\n        if len(seg_d) > 1 and rng.random() < 0.25:\n            seg_d = seg_d[::-1]\n\n        return left + seg_d + middle + seg_b + right\n\n    # 主机制：圆周意义下的小段重定位，允许影响首尾相邻边\n    max_len = min(3, n - 3)\n    if max_len < 1:\n        return tour\n\n    seg_len = rng.randrange(1, max_len + 1)\n\n    # 保留 tour[0] 作为锚点；段起点可为 1 .. n-seg_len\n    i = rng.randrange(1, n - seg_len + 1)\n    segment = tour[i:i + seg_len]\n    rest = tour[:i] + tour[i + seg_len:]\n    m = len(rest)\n\n    # 插入缺口 k 在 1 .. m 中选取，并排除原缺口 i\n    q = rng.randrange(m - 1)\n    if q < i - 1:\n        k = q + 1\n    else:\n        k = q + 2\n\n    if seg_len > 1 and rng.random() < 0.35:\n        segment = segment[::-1]\n\n    return rest[:k] + segment + rest[k:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 14646,
+    "prompt_tokens": 786,
+    "total_tokens": 15432,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 14042,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 530
+  },
+  "seconds": 71.37355783699968,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    # 低概率做较大的相邻内部块交换；首尾保持不动，避免纯旋转\n    if n >= 5 and rng.random() < 0.10:\n        i, j, k = sorted(rng.sample(range(1, n), 3))\n        return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n\n    # 主机制：内部小段重定位，保持段内顺序\n    max_len = min(3, n - 3)\n    if max_len < 1:\n        return tour\n\n    seg_len = rng.randrange(1, max_len + 1)\n\n    # 段必须完全位于内部：起点为 1 .. n-seg_len-1\n    i = rng.randrange(1, n - seg_len)\n    seg = tour[i:i + seg_len]\n    rest = tour[:i] + tour[i + seg_len:]\n\n    m = len(rest)\n    # 插入缺口限制在 1 .. m-1，并排除原缺口 i\n    # 候选数为 m-2；q 映射到排除 i 后的内部缺口\n    q = rng.randrange(m - 2)\n    if q < i - 1:\n        k = q + 1\n    else:\n        k = q + 2\n\n    return rest[:k] + seg + rest[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.741784037558688, 4.225352112676051, 1.077170575499622], \"kroA100\": [63.87322620054506, 27.762898223851153, 1.5548391619995527], \"pr107\": [44.324312123332504, 9.887592262375009, 1.6777422204995673], \"st70\": [25.407407407407412, 16.000000000000004, 1.1804468620002808]}",
+  "parents": [
+    "d8230d28eae268c0f40727772985578ef5dc5497f9fc5da8d721c7371a25b397"
+  ]
+}

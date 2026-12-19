@@ -1,0 +1,25 @@
+{
+  "raw": "机制：双连续块继承交叉。在父代 `a` 的环上随机取四个切点，抽取两个非空连续块作为固定块，保留其内部邻接边；其余城市按父代 `b` 中的相对顺序过滤成 `rest`，随机切成两段，分别填入两个块之间和末尾。该算子同时保留 `a` 的两段连续子路径与 `b` 的剩余顺序，和基线的单块顺序交叉不同。\n\n退化情况：`n < 4` 或 `a == b` 时直接返回 `a`；若过滤后 `rest` 为空也返回 `a`。随机切分点允许为 `0` 或 `len(rest)`，此时等价于其中一个间隙为空，仍保证每个城市恰好出现一次。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n\n    if n < 4 or a == b:\n        return a\n\n    c0, c1, c2, c3 = sorted(rng.sample(range(n), 4))\n\n    block1 = a[c0:c1]\n    block2 = a[c2:c3]\n\n    used = set(block1)\n    used.update(block2)\n\n    rest = tuple(x for x in b if x not in used)\n\n    if not rest:\n        return a\n\n    k = rng.randrange(len(rest) + 1)\n\n    return block1 + rest[:k] + block2 + rest[k:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 5406,
+    "prompt_tokens": 311,
+    "total_tokens": 5717,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 5084,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 29.07447745600075,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

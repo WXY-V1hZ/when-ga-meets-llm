@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用单城市随机搬移（Or-opt-1/插入变异），与基线的段反转（2-opt）不同。随机选一个城市，将其从原位置删除，再插入到删除后序列的另一个槽位；这会重接三条边，可产生反转操作不易直接到达的邻域。\n\n退化情况：`len(tour) < 3` 时直接原样返回；否则在删除城市后的 `n` 个插入槽位中排除原位置，避免无效变异。输出仍由原路线元素组成，覆盖每个城市恰好一次。小规模（如 `n=3`）时可能因对称 TSP 的旋转/反向等价而使目标值不变，但路线仍合法。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 3:\n        return tour\n\n    i = rng.randrange(n)\n    city = tour[i]\n    rest = tour[:i] + tour[i + 1:]\n\n    # 删除后 rest 长度为 n-1，共有 n 个插入槽位；\n    # 排除原插入位置 i，避免原样返回。\n    j = rng.randrange(n - 1)\n    if j >= i:\n        j += 1\n\n    return rest[:j] + (city,) + rest[j:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 3071,
+    "prompt_tokens": 311,
+    "total_tokens": 3382,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 2782,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 14.479277057000218,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

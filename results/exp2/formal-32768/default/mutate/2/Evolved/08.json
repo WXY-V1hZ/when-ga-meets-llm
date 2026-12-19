@@ -1,0 +1,29 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以“循环连续小块重定位”为主（随机截取长度 1–3 的连续城市块，插入到其余路线的非原位置），配合短区间反转和相邻块交换，分别提供较大结构扰动和较小的 2-opt 式扰动。全部操作只依赖路线排列与传入的 `rng`，不评估路线长度，不做局部搜索。\n\n退化处理：`n<2` 原样返回；`n=2/3` 随机交换两个位置；`n>=4` 时各操作的随机范围均自动截断并保证非空。输出始终为包含每个城市恰好一次的元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    if n < 4:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    op = rng.randrange(100)\n\n    # 65%：循环连续小块重定位，块长 1..3，排除原来的循环插入空隙\n    if op < 65:\n        k = rng.randint(1, min(3, n - 2))\n        start = rng.randrange(n)\n\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        # n-k >= 2，故 1..len(rest)-1 非空，且不同于原循环位置\n        pos = rng.randrange(1, len(rest))\n        return rest[:pos] + segment + rest[pos:]\n\n    # 23%：随机短区间反转，限制长度以避免整圈反转退化\n    if op < 88:\n        length = rng.randint(2, min(5, n - 1))\n        start = rng.randrange(n - length + 1)\n        return t[:start] + t[start:start + length][::-1] + t[start + length:]\n\n    # 12%：切分为 A/B/C/D 并交换中间相邻两块：A + C + B + D\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return t[:a] + t[b:c] + t[a:b] + t[c:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 6118,
+    "prompt_tokens": 977,
+    "total_tokens": 7095,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 5579,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 721
+  },
+  "seconds": 29.34188233599889,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n融合两个父本的思路\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 3:\n        return tour\n\n    k = rng.randint(1, min(3, n - 2))\n    start = rng.randrange(n)\n\n    segment = tuple(tour[(start + t) % n] for t in range(k))\n    rest = tuple(tour[(start + k + t) % n] for t in range(n - k))\n\n    # rest 的第 0 个空隙就是原插入位置；排除它以避免无效移动。\n    insert_at = rng.randrange(1, len(rest))\n    return rest[:insert_at] + segment + rest[insert_at:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.507042253521124, 3.9906103286384873, 1.1457122685005743], \"kroA100\": [54.17958838455033, 18.06926040785642, 1.6273613905004822], \"pr107\": [41.53104755885606, 7.094327697898564, 1.9659756824994474], \"st70\": [28.37037037037038, 18.962962962962973, 1.469604208000419]}\ndef mutate(tour, rng):\n    n = len(tour)\n\n    if n < 2:\n        return tuple(tour)\n\n    if n < 5:\n        i, j = rng.sample(range(n), 2)\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    max_len = min(3, n - 2)\n    length = rng.randint(1, max_len)\n    start = rng.randrange(n - length + 1)\n\n    block = tour[start:start + length]\n    rest = tour[:start] + tour[start + length:]\n\n    candidates = list(range(len(rest) + 1))\n    candidates.remove(start)\n\n    if start == 0 and len(rest) in candidates:\n        candidates.remove(len(rest))\n    if start == len(rest) and 0 in candidates:\n        candidates.remove(0)\n\n    pos = candidates[rng.randrange(len(candidates))]\n    return rest[:pos] + block + rest[pos:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.037558685446012, 3.5211267605633747, 1.2148426515004758], \"kroA100\": [57.245559627854526, 21.135231651160616, 1.4789426204997653], \"pr107\": [60.80965171658805, 26.372931855630554, 1.7469424975006405], \"st70\": [24.074074074074083, 14.666666666666675, 1.3347438539994982]}",
+  "parents": [
+    "db35f5bc202aa3873c99e2d65aada53154cea62498ff838edfacf7c9b7e23364",
+    "fea5e33154f347601d8868c3466c146ca478fcd1492c652a050af70964f7607b"
+  ]
+}

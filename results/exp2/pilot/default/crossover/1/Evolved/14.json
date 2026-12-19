@@ -1,0 +1,27 @@
+{
+  "raw": "",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 8192,
+    "prompt_tokens": 930,
+    "total_tokens": 9122,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 8192,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 768
+    },
+    "prompt_cache_hit_tokens": 768,
+    "prompt_cache_miss_tokens": 162
+  },
+  "seconds": 45.14670936099901,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    # adj[u][v]：无向边 u-v 在两个父代中出现的次数\n    adj = [dict() for _ in range(n)]\n\n    for p in (a, b):\n        for i in range(n):\n            u = p[i]\n            v = p[(i + 1) % n]\n            adj[u][v] = adj[u].get(v, 0) + 1\n            adj[v][u] = adj[v].get(u, 0) + 1\n\n    start = rng.randrange(n)\n    child = [start]\n    visited = [False] * n\n    visited[start] = True\n    current = start\n\n    for _ in range(n - 1):\n        candidates = [\n            v for v in adj[current]\n            if not visited[v]\n        ]\n\n        if candidates:\n            # 优先公共边\n            best_common = 0\n            for v in candidates:\n                c = adj[current][v]\n                if c > best_common:\n                    best_common = c\n\n            if best_common >= 2:\n                candidates = [\n                    v for v in candidates\n                    if adj[current][v] == best_common\n                ]\n\n            # 选择剩余可用邻居最少的候选，避免孤立其他城市\n            min_degree = None\n            best = []\n\n            for v in candidates:\n                degree = 0\n                for w in adj[v]:\n                    if not visited[w]:\n                        degree += 1\n\n                if min_degree is None or degree < min_degree:\n                    min_degree = degree\n                    best = [v]\n                elif degree == min_degree:\n                    best.append(v)\n\n            nxt = best[rng.randrange(len(best))]\n        else:\n            # 退化：没有可用父代边时随机重启到未访问城市\n            remaining = [v for v in range(n) if not visited[v]]\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        child.append(nxt)\n        visited[nxt] = True\n        current = nxt\n\n    return tuple(child)\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [11.3849765258216, 5.868544600938963, 2.273598925999977], \"kroA100\": [32.95273000657832, -3.1575979701155887, 4.288226146500165], \"pr107\": [33.17382570029117, -1.2628941606663275, 4.62422676550068], \"st70\": [8.81481481481481, -0.5925925925925988, 3.0395251509989976]}",
+  "parents": [
+    "9b2246f271a7924103675ff77b6d5ca5b812470d69324ab4e54fbbb7d5b48584"
+  ]
+}

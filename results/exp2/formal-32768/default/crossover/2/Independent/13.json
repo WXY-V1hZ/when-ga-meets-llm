@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用**无向边重组交叉（ERX）**，不同于基线的区间顺序保持：它直接操作两条对称 TSP 环的相邻关系，因而对路线的旋转和反向等价不敏感。具体地，把两亲本的环边合并成每个城市最多 4 个候选邻居，并标记在双亲中都出现的公共边；从随机城市出发，每一步在当前城市的未访问亲本邻居中选择“剩余可用度”最小者，避免过早留下孤立城市；同度时优先公共边，再随机打破平局。没有可用亲本邻居时，从剩余城市随机跳转，以保证始终扩展为完整排列。最后一条返程边由环隐式闭合。\n\n退化情况：`n <= 2` 或双亲完全相同直接复制；双亲仅旋转/反向不同时邻接并集自然重合；公共边若会提前成环，由于已访问城市（包括起点）不会被再次选择而自动切断；死路时随机跳转产生少量非亲本边，但不会重复或遗漏城市。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return tuple(a)\n\n    # 合并两条无向环的邻接关系；权重 2 表示公共边，1 表示单亲边。\n    adj = [[] for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n\n            lu = adj[u]\n            found = False\n            for e in lu:\n                if e[0] == v:\n                    e[1] += 1\n                    found = True\n                    break\n            if not found:\n                lu.append([v, 1])\n\n            lv = adj[v]\n            found = False\n            for e in lv:\n                if e[0] == u:\n                    e[1] += 1\n                    found = True\n                    break\n            if not found:\n                lv.append([u, 1])\n\n    start = rng.randrange(n)\n    visited = [False] * n\n    visited[start] = True\n    child = [start]\n\n    # 剩余城市集合，支持 O(1) 随机删除。\n    remaining = list(range(n))\n    pos = list(range(n))\n    idx = pos[start]\n    last = remaining.pop()\n    if idx < len(remaining):\n        remaining[idx] = last\n        pos[last] = idx\n\n    while remaining:\n        cur = child[-1]\n\n        best = []\n        best_deg = n + 1\n        best_common = False\n\n        for v, weight in adj[cur]:\n            if visited[v]:\n                continue\n\n            # 选择后 v 仍可连接的未访问亲本邻居数。\n            deg = 0\n            for z, _ in adj[v]:\n                if not visited[z]:\n                    deg += 1\n\n            common = weight >= 2\n\n            if deg < best_deg:\n                best_deg = deg\n                best_common = common\n                best = [v]\n            elif deg == best_deg:\n                if common and not best_common:\n                    best_common = True\n                    best = [v]\n                elif common == best_common:\n                    best.append(v)\n\n        if best:\n            if len(best) == 1:\n                nxt = best[0]\n            else:\n                nxt = best[rng.randrange(len(best))]\n        else:\n            # 亲本边形成死路时随机跳到未访问城市。\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        child.append(nxt)\n        visited[nxt] = True\n\n        idx = pos[nxt]\n        last = remaining.pop()\n        if idx < len(remaining):\n            remaining[idx] = last\n            pos[last] = idx\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 8283,
+    "prompt_tokens": 311,
+    "total_tokens": 8594,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 7439,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 38.3230113970003,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

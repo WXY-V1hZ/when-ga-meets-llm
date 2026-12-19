@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用“循环子路径 + B 邻接延伸”的边保持型交叉。先从 A 中截取一段可跨首尾的连续子路径作为核心；再以核心两端为当前端点，优先从 B 中取与端点相邻且尚未使用的城市，并把它接到对应端点。左右两侧都可用时随机选一个连接。因为同时检查 B 中的前驱和后继，所以不依赖路线方向，符合对称 TSP 的反向等价；截取可跨首尾，也能适应旋转等价。该算子保留 A 的若干内部边，并尽量继承 B 的局部边，不使用城市编号或几何信息。\n\n退化情况：`n < 3` 或 `a == b` 时直接返回 `a`；若核心两端在 B 中都没有未使用邻居，则随机选择一个未使用城市并随机接到左端或右端，保证仍得到覆盖所有城市恰好一次的排列。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n < 3 or a == b:\n        return a\n\n    start = rng.randrange(n)\n    length = rng.randrange(2, n)\n    core = [a[(start + i) % n] for i in range(length)]\n\n    used = [False] * n\n    for x in core:\n        used[x] = True\n    used_count = len(core)\n\n    prev_b = [0] * n\n    next_b = [0] * n\n    for i in range(n):\n        x = b[i]\n        prev_b[x] = b[(i - 1) % n]\n        next_b[x] = b[(i + 1) % n]\n\n    left = core[0]\n    right = core[-1]\n    left_added = []\n    right_added = []\n\n    while used_count < n:\n        choices = []\n\n        p = prev_b[left]\n        q = next_b[left]\n        if not used[p]:\n            choices.append((0, p))\n        if q != p and not used[q]:\n            choices.append((0, q))\n\n        p = prev_b[right]\n        q = next_b[right]\n        if not used[p]:\n            choices.append((1, p))\n        if q != p and not used[q]:\n            choices.append((1, q))\n\n        if choices:\n            side, x = choices[rng.randrange(len(choices))]\n        else:\n            remaining = [x for x in range(n) if not used[x]]\n            x = remaining[rng.randrange(len(remaining))]\n            side = rng.randrange(2)\n\n        used[x] = True\n        used_count += 1\n\n        if side == 0:\n            left_added.append(x)\n            left = x\n        else:\n            right_added.append(x)\n            right = x\n\n    return tuple(left_added[::-1] + core + right_added)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 4046,
+    "prompt_tokens": 311,
+    "total_tokens": 4357,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 3423,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 19.367451034000624,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

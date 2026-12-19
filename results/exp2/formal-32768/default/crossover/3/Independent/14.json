@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用对称 TSP 的**边重组交叉（GEX 风格）**。由于路线旋转、反向等价，把每条路线看成无向邻接边集合。从随机城市出发构造子代路径：当前城市若有未访问的“双亲共有边”则优先随机选一条，否则从双亲任一边中随机选未访问邻居；若双亲邻居均已访问，则随机跳到任一未访问城市。这样尽量保留双亲的优良邻接边，同时保证最终为覆盖全部城市一次的排列；首尾闭合边由输出路线隐式确定。\n\n退化情况：`n<=2` 或双亲完全相同直接返回 `a`；某步没有未访问的双亲邻居时随机跳到未访问城市；若候选边均已访问也按此处理；循环直到访问完全部城市。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n    if a == b:\n        return tuple(a)\n\n    adj_a = [set() for _ in range(n)]\n    adj_b = [set() for _ in range(n)]\n\n    for tour, adj in ((a, adj_a), (b, adj_b)):\n        for i in range(n):\n            city = tour[i]\n            adj[city].add(tour[i - 1])\n            adj[city].add(tour[(i + 1) % n])\n\n    start = rng.choice(a)\n    path = [start]\n    used = {start}\n    current = start\n\n    while len(path) < n:\n        common = (adj_a[current] & adj_b[current]) - used\n        if common:\n            nxt = rng.choice(tuple(common))\n        else:\n            candidates = (adj_a[current] | adj_b[current]) - used\n            if candidates:\n                nxt = rng.choice(tuple(candidates))\n            else:\n                remaining = [x for x in a if x not in used]\n                nxt = rng.choice(remaining)\n\n        path.append(nxt)\n        used.add(nxt)\n        current = nxt\n\n    return tuple(path)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 3570,
+    "prompt_tokens": 311,
+    "total_tokens": 3881,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 3113,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 16.432459638999717,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

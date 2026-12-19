@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "该交叉算子采用对称边重组：把父代路线视为无向环，收集每个城市的父代邻接城市（最多4个），优先选择两父代共有的边；若没有共有边，则选择“剩余可选邻居数”最少的城市，以降低提前形成孤立点的概率；若当前城市没有未访问邻居，则跳到剩余未访问城市中可选度最小者并继续。选择过程只追加未访问城市，因此输出必为合法排列；由于只使用无向邻接关系，天然兼容路线旋转与反向等价。\n\n退化情况：`n<=2` 直接返回 `a`；两父代相同或无共享边时仍按最小剩余度构造；存在并列时用传入的 `rng` 随机打破；当前点无可用邻居时执行跳跃；最后一条闭合边不显式参与选择。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    adj = [[] for _ in range(n)]\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        adj[u].append(v)\n        adj[v].append(u)\n\n    common = set()\n\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if v in adj[u]:\n            if u < v:\n                common.add((u, v))\n            else:\n                common.add((v, u))\n        else:\n            adj[u].append(v)\n            adj[v].append(u)\n\n    used = [False] * n\n    start = rng.choice(a)\n    child = [start]\n    used[start] = True\n    cur = start\n\n    for _ in range(n - 1):\n        best_key = None\n        best_cities = []\n\n        for v in adj[cur]:\n            if used[v]:\n                continue\n\n            edge = (cur, v) if cur < v else (v, cur)\n            shared = 0 if edge in common else 1\n\n            degree = 0\n            for w in adj[v]:\n                if not used[w]:\n                    degree += 1\n\n            key = (shared, degree)\n\n            if best_key is None or key < best_key:\n                best_key = key\n                best_cities = [v]\n            elif key == best_key:\n                best_cities.append(v)\n\n        if best_cities:\n            if len(best_cities) == 1:\n                nxt = best_cities[0]\n            else:\n                nxt = rng.choice(best_cities)\n        else:\n            best_key = None\n            best_cities = []\n\n            for v in range(n):\n                if used[v]:\n                    continue\n\n                degree = 0\n                for w in adj[v]:\n                    if not used[w]:\n                        degree += 1\n\n                if best_key is None or degree < best_key:\n                    best_key = degree\n                    best_cities = [v]\n                elif degree == best_key:\n                    best_cities.append(v)\n\n            if len(best_cities) == 1:\n                nxt = best_cities[0]\n            else:\n                nxt = rng.choice(best_cities)\n\n        child.append(nxt)\n        used[nxt] = True\n        cur = nxt\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 8007,
+    "prompt_tokens": 311,
+    "total_tokens": 8318,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 7288,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 36.301184113001,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

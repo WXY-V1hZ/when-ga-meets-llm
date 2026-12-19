@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以较高概率做短块循环搬移（长度 1–4），将块从环上摘除后随机选择是否翻转方向，再插入到剩余路线的内部位置；插入避开首尾等旋转等价位置，随后以原首城为锚旋转回来，避免表示漂移。对 \\(n\\ge8\\) 以一定概率改用双桥 4-opt（\\(A B C D\\rightarrow A D C B\\)），保留各段内部邻接、只改变四处连接，用于跳出局部结构。全程不评估距离、不做局部搜索。退化情况：\\(n\\le3\\) 直接返回；\\(n<8\\) 禁用双桥；\\(n=4\\) 禁用块翻转以避免退化为反向等价；块长上限为 \\(n-2\\)，保证剩余路线至少含两个城市，内部插入位置始终存在。输出仅由原元组切片拼接，仍恰好覆盖所有城市一次。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    # Occasional double-bridge 4-opt move for global diversification.\n    if n >= 8 and rng.random() < 0.30:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n        return tour[:a] + tour[c:] + tour[b:c] + tour[a:b]\n\n    # Cyclic short-block relocation with optional orientation flip.\n    max_block = min(4, n - 2)\n    length = rng.randint(1, max_block)\n    start = rng.randrange(n)\n    end = start + length\n\n    if end <= n:\n        block = tour[start:end]\n        rest = tour[end:] + tour[:start]\n    else:\n        cut = end - n\n        block = tour[start:] + tour[:cut]\n        rest = tour[cut:start]\n\n    if length > 1 and n > 4 and rng.random() < 0.5:\n        block = block[::-1]\n\n    # m >= 2 because length <= n - 2; interior insertion avoids\n    # rotation-equivalent placement at either boundary.\n    m = len(rest)\n    p = rng.randrange(1, m)\n    out = rest[:p] + block + rest[p:]\n\n    # Keep the original rotational anchor to reduce representation drift.\n    anchor = tour[0]\n    k = out.index(anchor)\n    if k:\n        out = out[k:] + out[:k]\n\n    return out\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 17368,
+    "prompt_tokens": 649,
+    "total_tokens": 18017,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 16819,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 512
+    },
+    "prompt_cache_hit_tokens": 512,
+    "prompt_cache_miss_tokens": 137
+  },
+  "seconds": 86.00446087000091,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    max_block = min(3, n - 2)\n    length = rng.randint(1, max_block)\n    start = rng.randrange(n - length + 1)\n    stop = start + length\n\n    block = tour[start:stop]\n    rest = tour[:start] + tour[stop:]\n    m = len(rest)\n\n    candidates = []\n    for p in range(m + 1):\n        if p == start:\n            continue\n        if start == 0 and p == m:\n            continue\n        if stop == n and p == 0:\n            continue\n        candidates.append(p)\n\n    if not candidates:\n        return tour\n\n    p = candidates[rng.randrange(len(candidates))]\n    return rest[:p] + block + rest[p:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.037558685446012, 3.5211267605633747, 0.8886635200005912], \"kroA100\": [57.245559627854526, 21.135231651160616, 1.3327604284995687], \"pr107\": [60.80965171658805, 26.372931855630554, 1.494074659499347], \"st70\": [24.074074074074083, 14.666666666666675, 1.3748675605002063]}",
+  "parents": [
+    "5f84aa76034441ffc710ebb7f2f6400f4c54c734ce4dba30260963bd284b943c"
+  ]
+}

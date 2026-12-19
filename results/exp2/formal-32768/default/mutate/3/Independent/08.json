@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用 Or-opt 风格的“块搬迁”变异。随机取长度 1–3 的连续块（长度受 \\(n-2\\) 限制），将其从原位置删除后插入到另一个非原位置；若块长大于 1，则以一半概率反转该块。对对称 TSP，块内无向边保持不变，主要改变至多三条边界边，属于 3-opt 类扰动，区别于基线的单段反转 2-opt。不使用任何适应度计算或局部搜索。\n\n退化情况：\\(n\\le 3\\) 时直接返回原路线（旋转、反向等价下只有一种环游）；\\(n=4\\) 时块长上限为 2；插入位置排除原位置以避免纯 No-op；块长为 1 时反转无效果，代码会跳过；输出始终是覆盖所有城市恰好一次的元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    max_len = min(3, n - 2)\n    length = rng.randrange(1, max_len + 1)\n    start = rng.randrange(n - length + 1)\n    end = start + length\n\n    block = tour[start:end]\n    rest = tour[:start] + tour[end:]\n    m = len(rest)\n\n    # 在 rest 的 m+1 个插入位置中均匀选择，但排除原位置 start\n    pos = rng.randrange(m)\n    if pos >= start:\n        pos += 1\n\n    if length > 1 and rng.randrange(2):\n        block = block[::-1]\n\n    return rest[:pos] + block + rest[pos:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 8586,
+    "prompt_tokens": 311,
+    "total_tokens": 8897,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 8213,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 36.75380509000024,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

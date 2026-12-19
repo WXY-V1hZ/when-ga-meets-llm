@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用“单城市重定位”变异。随机选一个城市，将其从当前路线中取出，再随机插入到剩余序列的一个切口中；这会改变该城市两端及插入点附近的边，属于与基线“区间反转/2-opt”不同的重定位型扰动。仅使用传入的 `rng` 和内置元组容器，不进行局部搜索。\n\n退化情况：`n < 4` 时直接返回原路线；因为最多 3 个城市时所有环形路线在旋转/反向等价下相同。对于 `n >= 4`，会跳过取回原位置以及首尾跨越造成的旋转等价无操作；若随机尝试未得到有效位置，则使用确定性的非平凡重定位兜底，仍保证输出是覆盖每个城市恰好一次的排列元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    for _ in range(8):\n        i = rng.randrange(n)\n        j = rng.randrange(n)\n\n        # j == i 时插回原位置；首尾跨越时与原路线旋转等价。\n        if j == i:\n            continue\n        if (i == 0 and j == n - 1) or (i == n - 1 and j == 0):\n            continue\n\n        rest = tour[:i] + tour[i + 1:]\n        return rest[:j] + (tour[i],) + rest[j:]\n\n    # 确定性兜底：把下标 1 的城市移到最前面，n >= 4 时为非平凡重定位。\n    rest = tour[:1] + tour[2:]\n    return (tour[1],) + rest\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 3313,
+    "prompt_tokens": 311,
+    "total_tokens": 3624,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 2940,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 15.364664814000207,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

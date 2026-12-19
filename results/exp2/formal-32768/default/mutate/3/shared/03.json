@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用“随机旋转后的四段块换位”变异。先随机旋转路线以消除元组首尾边界偏好，再在圆周上取四个非空连续段 \\(A,B,C,D\\)，将其重排为 \\(A,C,B,D\\)。该操作保持各段内部顺序，只改变段间三条边，属于非基线的块交换/3-opt 型变异，不依赖城市编号或几何信息。退化情况：`n <= 1` 原样返回；`n == 2` 交换后仅为反向等价表示；`n == 3` 无法切出四段，退化为随机交换两城（此时所有圆周路线等价）；`n == 4` 只有一个切分方式，但随机旋转可提供不同等价表示下的变异位置。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n\n    if n <= 1:\n        return tour\n\n    if n == 2:\n        return (tour[1], tour[0])\n\n    if n == 3:\n        i, j = rng.sample(range(n), 2)\n        t = list(tour)\n        t[i], t[j] = t[j], t[i]\n        return tuple(t)\n\n    # 随机旋转，避免总是保留元组首尾之间的边界\n    r = rng.randrange(n)\n    rot = tour[r:] + tour[:r]\n\n    # 取三个内部切点，形成四个非空段 A, B, C, D\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n\n    # A + C + B + D\n    return rot[:i] + rot[j:k] + rot[i:j] + rot[k:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 5321,
+    "prompt_tokens": 311,
+    "total_tokens": 5632,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 4943,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 24.682102460999886,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

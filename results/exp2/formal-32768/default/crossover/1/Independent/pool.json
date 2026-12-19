@@ -1,0 +1,517 @@
+[
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3:\n        return tuple(a)\n\n    # 无向邻接表：值为该无向边在两个父代中出现的次数\n    adj = [dict() for _ in range(n)]\n    for parent in (a, b):\n        for i in range(n):\n            u = parent[i]\n            v = parent[(i + 1) % n]\n            if u == v:\n                continue\n            adj[u][v] = adj[u].get(v, 0) + 1\n            adj[v][u] = adj[v].get(u, 0) + 1\n\n    start = rng.randrange(n)\n    visited = [False] * n\n    visited[start] = True\n    child = [start]\n    cur = start\n\n    for _ in range(n - 1):\n        # 先找出现次数最多的未访问邻边（公共边优先）\n        cand = []\n        best_count = -1\n        for v, cnt in adj[cur].items():\n            if not visited[v]:\n                if cnt > best_count:\n                    best_count = cnt\n                    cand = [v]\n                elif cnt == best_count:\n                    cand.append(v)\n\n        if not cand:\n            # 断路：随机跳到任一未访问城市\n            unvisited = [city for city in range(n) if not visited[city]]\n            nxt = unvisited[rng.randrange(len(unvisited))]\n        else:\n            # 并列候选中选择剩余未访问邻接度最小者，避免孤立城市\n            min_deg = None\n            tied = []\n            for v in cand:\n                deg = 0\n                for w in adj[v]:\n                    if not visited[w]:\n                        deg += 1\n                if min_deg is None or deg < min_deg:\n                    min_deg = deg\n                    tied = [v]\n                elif deg == min_deg:\n                    tied.append(v)\n            nxt = tied[rng.randrange(len(tied))]\n\n        visited[nxt] = True\n        child.append(nxt)\n        cur = nxt\n\n    return tuple(child)\n",
+    "number": 1,
+    "digest": "70c1410c28bf4360c507dd3aaf01e222f51e355fdfc0df81c00937ea443f9d37",
+    "same_edges": 0.8275,
+    "inherited": 0.9928729260935144,
+    "changed": 6.125,
+    "score": 21.581586761876476,
+    "feedback": {
+      "eil51": [
+        11.3849765258216,
+        5.868544600938963,
+        2.3146288010002536
+      ],
+      "kroA100": [
+        32.95273000657832,
+        -3.1575979701155887,
+        4.576352000000043
+      ],
+      "pr107": [
+        33.17382570029117,
+        -1.2628941606663275,
+        4.683690199500234
+      ],
+      "st70": [
+        8.81481481481481,
+        -0.5925925925925988,
+        3.1652072445003796
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return tuple(a)\n\n    # 无向邻接多重表：公共边会出现两次\n    adj = [[] for _ in range(n)]\n    for p in (a, b):\n        for i in range(n):\n            u = p[i]\n            v = p[(i + 1) % n]\n            adj[u].append(v)\n            adj[v].append(u)\n\n    deg = [len(adj[i]) for i in range(n)]\n    pos = list(range(n))\n    unvisited = list(range(n))\n\n    child = []\n    start = rng.randrange(n)\n    child.append(start)\n\n    idx = pos[start]\n    last = unvisited.pop()\n    if idx < len(unvisited):\n        unvisited[idx] = last\n        pos[last] = idx\n    pos[start] = -1\n\n    for x in adj[start]:\n        deg[x] -= 1\n\n    while unvisited:\n        cur = child[-1]\n\n        cand = []\n        cnt = []\n        for x in adj[cur]:\n            if pos[x] != -1:\n                j = 0\n                while j < len(cand) and cand[j] != x:\n                    j += 1\n                if j < len(cand):\n                    cnt[j] += 1\n                else:\n                    cand.append(x)\n                    cnt.append(1)\n\n        if cand:\n            best = []\n            best_score = None\n            for i, x in enumerate(cand):\n                # 剩余度越小越不易孤立；同度时公共边优先\n                score = (deg[x], -cnt[i])\n                if best_score is None or score < best_score:\n                    best_score = score\n                    best = [x]\n                elif score == best_score:\n                    best.append(x)\n\n            if len(best) == 1:\n                chosen = best[0]\n            else:\n                chosen = best[rng.randrange(len(best))]\n        else:\n            chosen = unvisited[rng.randrange(len(unvisited))]\n\n        child.append(chosen)\n\n        idx = pos[chosen]\n        last = unvisited.pop()\n        if idx < len(unvisited):\n            unvisited[idx] = last\n            pos[last] = idx\n        pos[chosen] = -1\n\n        for x in adj[chosen]:\n            deg[x] -= 1\n\n    return tuple(child)\n",
+    "number": 2,
+    "digest": "7882509229fb04c5be21773a62abeb2278d26db47418d68e2ca51fb451b0784c",
+    "same_edges": 0.8175,
+    "inherited": 0.9912450980392157,
+    "changed": 5.9625,
+    "score": 22.082413363166385,
+    "feedback": {
+      "eil51": [
+        9.38967136150235,
+        3.8732394366197127,
+        2.042793334000635
+      ],
+      "kroA100": [
+        37.350812893525045,
+        1.2404849168311358,
+        3.9440538939998078
+      ],
+      "pr107": [
+        28.329909938378897,
+        -6.106809922578599,
+        6.261773038499996
+      ],
+      "st70": [
+        13.25925925925926,
+        3.851851851851851,
+        2.705807351000658
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 1:\n        return tuple(a)\n\n    adj = [set() for _ in range(n)]\n\n    for tour in (a, b):\n        for i in range(n):\n            x = tour[i]\n            y = tour[(i + 1) % n]\n            if x != y:\n                adj[x].add(y)\n                adj[y].add(x)\n\n    start = a[rng.randrange(n)]\n    child = [start]\n    current = start\n\n    remaining = set(range(n))\n    remaining.remove(start)\n\n    for _ in range(n - 1):\n        candidates = [x for x in adj[current] if x in remaining]\n\n        if candidates:\n            best_deg = n + 1\n            best = []\n\n            for x in candidates:\n                deg = 0\n                for y in adj[x]:\n                    if y in remaining:\n                        deg += 1\n\n                if deg < best_deg:\n                    best_deg = deg\n                    best = [x]\n                elif deg == best_deg:\n                    best.append(x)\n\n            nxt = best[rng.randrange(len(best))]\n        else:\n            choices = tuple(remaining)\n            nxt = choices[rng.randrange(len(choices))]\n\n        child.append(nxt)\n        remaining.remove(nxt)\n        current = nxt\n\n    return tuple(child)\n",
+    "number": 3,
+    "digest": "c14acdb006528c22aced5dfe1bd3c5edfcf31b8dc1102fdf810a794f7bb9fe4f",
+    "same_edges": 0.805,
+    "inherited": 0.9919400452488688,
+    "changed": 6.165,
+    "score": 22.518164519502314,
+    "feedback": {
+      "eil51": [
+        7.042253521126762,
+        1.5258215962441248,
+        3.8339446814998155
+      ],
+      "kroA100": [
+        32.325439338408046,
+        -3.7848886382858637,
+        6.7271653254993
+      ],
+      "pr107": [
+        33.223483736992975,
+        -1.2132361239645206,
+        5.640555204498924
+      ],
+      "st70": [
+        17.481481481481477,
+        8.074074074074069,
+        5.196117749499535
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n < 3:\n        return tuple(a)\n\n    # 合并两个父代环的无向邻接关系，公共边去重\n    adj = [set() for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if u != v:\n                adj[u].add(v)\n                adj[v].add(u)\n\n    # 优先从当前度数最小的城市中随机选起点\n    min_deg = min(len(adj[c]) for c in range(n))\n    start_pool = [c for c in range(n) if len(adj[c]) == min_deg]\n    start = start_pool[rng.randrange(len(start_pool))]\n\n    # unused 支持 O(1) 随机取未用城市；pos[c] == -1 表示已用\n    unused = list(range(n))\n    pos = list(range(n))\n\n    idx = pos[start]\n    last = unused[-1]\n    unused[idx] = last\n    pos[last] = idx\n    unused.pop()\n    pos[start] = -1\n\n    result = [start]\n\n    # 起点已使用，从所有邻接表中删除它\n    for v in list(adj[start]):\n        adj[v].discard(start)\n\n    while len(result) < n:\n        current = result[-1]\n        cand = [v for v in adj[current] if pos[v] != -1]\n\n        if cand:\n            best_deg = min(len(adj[v]) for v in cand)\n            choices = [v for v in cand if len(adj[v]) == best_deg]\n            nxt = choices[rng.randrange(len(choices))]\n        else:\n            # 当前分量提前封闭，随机跳到任一未使用城市\n            nxt = unused[rng.randrange(len(unused))]\n\n        result.append(nxt)\n\n        idx = pos[nxt]\n        last = unused[-1]\n        unused[idx] = last\n        pos[last] = idx\n        unused.pop()\n        pos[nxt] = -1\n\n        # 已使用的 nxt 从所有邻接表中删除\n        for v in list(adj[nxt]):\n            adj[v].discard(nxt)\n\n    return tuple(result)\n",
+    "number": 4,
+    "digest": "5f9c4d2ee75be594fe75f19908585d6463ddfaa85a5f9b463b3c59549ac52fbb",
+    "same_edges": 0.805,
+    "inherited": 0.9907699849170437,
+    "changed": 6.09,
+    "score": 20.182205391329813,
+    "feedback": {
+      "eil51": [
+        5.046948356807512,
+        -0.46948356807512504,
+        5.142241428500711
+      ],
+      "kroA100": [
+        28.723804153744947,
+        -7.386523822948963,
+        7.369476613499501
+      ],
+      "pr107": [
+        30.29140238810013,
+        -4.145317472857364,
+        5.985872266000115
+      ],
+      "st70": [
+        16.666666666666664,
+        7.259259259259256,
+        5.485621402000106
+      ]
+    },
+    "validation": 12.314720455126178
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n    if a == b:\n        return tuple(a)\n\n    adj = [[] for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n\n            v = tour[i - 1]\n            if v != u and v not in adj[u]:\n                adj[u].append(v)\n\n            v = tour[(i + 1) % n]\n            if v != u and v not in adj[u]:\n                adj[u].append(v)\n\n    edges_a = set()\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if u < v:\n            edges_a.add((u, v))\n        else:\n            edges_a.add((v, u))\n\n    common = set()\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if u < v:\n            key = (u, v)\n        else:\n            key = (v, u)\n        if key in edges_a:\n            common.add(key)\n\n    unvisited = set(range(n))\n    start = rng.randrange(n)\n    child = [start]\n    unvisited.remove(start)\n\n    while unvisited:\n        cur = child[-1]\n        candidates = [v for v in adj[cur] if v in unvisited]\n\n        if candidates:\n            shared = []\n            for v in candidates:\n                if cur < v:\n                    key = (cur, v)\n                else:\n                    key = (v, cur)\n                if key in common:\n                    shared.append(v)\n            if shared:\n                candidates = shared\n\n            best_degree = n + 1\n            best = []\n            for v in candidates:\n                degree = 0\n                for w in adj[v]:\n                    if w in unvisited:\n                        degree += 1\n\n                if degree < best_degree:\n                    best_degree = degree\n                    best = [v]\n                elif degree == best_degree:\n                    best.append(v)\n        else:\n            best_degree = n + 1\n            best = []\n            for v in unvisited:\n                degree = 0\n                for w in adj[v]:\n                    if w in unvisited:\n                        degree += 1\n\n                if degree < best_degree:\n                    best_degree = degree\n                    best = [v]\n                elif degree == best_degree:\n                    best.append(v)\n\n        nxt = best[rng.randrange(len(best))]\n        child.append(nxt)\n        unvisited.remove(nxt)\n\n    return tuple(child)\n",
+    "number": 5,
+    "digest": "b2a5b3068c17b93a4d8861de0208afa251ede8692e501d8856a92217ae8f8eca",
+    "same_edges": 0.825,
+    "inherited": 0.9932786576168929,
+    "changed": 6.03,
+    "score": 27.621648515631563,
+    "feedback": {
+      "eil51": [
+        7.863849765258224,
+        2.347417840375587,
+        4.759992057999625
+      ],
+      "kroA100": [
+        42.82727187294427,
+        6.716943896250363,
+        8.635109970500707
+      ],
+      "pr107": [
+        45.49917612802746,
+        11.062456267069962,
+        9.245259302000704
+      ],
+      "st70": [
+        14.296296296296296,
+        4.8888888888888875,
+        6.551604790499368
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n < 3:\n        return a\n\n    adj_a = [set() for _ in range(n)]\n    adj_b = [set() for _ in range(n)]\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        adj_a[u].add(v)\n        adj_a[v].add(u)\n\n        u = b[i]\n        v = b[(i + 1) % n]\n        adj_b[u].add(v)\n        adj_b[v].add(u)\n\n    # 相同无向边集：路线相同，或仅旋转/反向不同。\n    if adj_a == adj_b:\n        return a\n\n    common = [adj_a[i] & adj_b[i] for i in range(n)]\n    adj = [adj_a[i] | adj_b[i] for i in range(n)]\n\n    # 公共边构成若干路径（或整圈，整圈已在上方返回）。\n    seen = [False] * n\n    comp_of = [-1] * n\n    paths = []\n\n    for v in range(n):\n        if not seen[v] and len(common[v]) <= 1:\n            path = []\n            prev = -1\n            cur = v\n            while True:\n                seen[cur] = True\n                path.append(cur)\n                nxt = -1\n                for w in common[cur]:\n                    if w != prev and not seen[w]:\n                        nxt = w\n                        break\n                if nxt == -1:\n                    break\n                prev, cur = cur, nxt\n\n            cid = len(paths)\n            for x in path:\n                comp_of[x] = cid\n            paths.append(path)\n\n    # 理论上前述哈密顿约束下不会剩公共边环；这里仅作鲁棒兜底。\n    for v in range(n):\n        if not seen[v]:\n            path = []\n            prev = -1\n            cur = v\n            while not seen[cur]:\n                seen[cur] = True\n                path.append(cur)\n                nxt = -1\n                for w in common[cur]:\n                    if w != prev and not seen[w]:\n                        nxt = w\n                        break\n                if nxt == -1:\n                    break\n                prev, cur = cur, nxt\n\n            cid = len(paths)\n            for x in path:\n                comp_of[x] = cid\n            paths.append(path)\n\n    # 块端点作为入口时，另一端作为出口；单城市块入口即出口。\n    exit_of = [-1] * n\n    for path in paths:\n        if len(path) == 1:\n            exit_of[path[0]] = path[0]\n        else:\n            exit_of[path[0]] = path[-1]\n            exit_of[path[-1]] = path[0]\n\n    m = len(paths)\n    visited_comp = [False] * m\n\n    start_comp = rng.randrange(m)\n    start_path = paths[start_comp]\n    if len(start_path) == 1:\n        seq = [start_path[0]]\n        cur = start_path[0]\n    elif rng.randrange(2) == 0:\n        seq = start_path[:]\n        cur = start_path[-1]\n    else:\n        seq = start_path[::-1]\n        cur = start_path[0]\n\n    visited_comp[start_comp] = True\n    used = 1\n\n    while used < m:\n        cand = []\n        for u in adj[cur]:\n            cid = comp_of[u]\n            if not visited_comp[cid] and exit_of[u] != -1:\n                cand.append(u)\n\n        if cand:\n            best_score = None\n            best = []\n            for u in cand:\n                cid = comp_of[u]\n                e = exit_of[u]\n                deg = 0\n                for y in adj[e]:\n                    cy = comp_of[y]\n                    if not visited_comp[cy] and cy != cid:\n                        deg += 1\n\n                if best_score is None or deg < best_score:\n                    best_score = deg\n                    best = [u]\n                elif deg == best_score:\n                    best.append(u)\n\n            chosen = rng.choice(best)\n        else:\n            # 无父代边可接：选择剩余可用父代度最小的未访问块端点。\n            best_score = None\n            best = []\n            for cid, path in enumerate(paths):\n                if visited_comp[cid]:\n                    continue\n\n                if len(path) == 1:\n                    entries = (path[0],)\n                else:\n                    entries = (path[0], path[-1])\n\n                for u in entries:\n                    e = exit_of[u]\n                    deg = 0\n                    for y in adj[e]:\n                        cy = comp_of[y]\n                        if not visited_comp[cy] and cy != cid:\n                            deg += 1\n\n                    if best_score is None or deg < best_score:\n                        best_score = deg\n                        best = [u]\n                    elif deg == best_score:\n                        best.append(u)\n\n            chosen = rng.choice(best)\n\n        cid = comp_of[chosen]\n        path = paths[cid]\n\n        if len(path) == 1:\n            seq.append(path[0])\n            cur = path[0]\n        elif chosen == path[0]:\n            seq.extend(path)\n            cur = path[-1]\n        else:\n            seq.extend(path[::-1])\n            cur = path[0]\n\n        visited_comp[cid] = True\n        used += 1\n\n    return tuple(seq)\n",
+    "number": 6,
+    "digest": "5b79da224fe499b5d6b76942499cb42aa202f64aa0e134e51b6e6493f72b0045",
+    "same_edges": 0.82,
+    "inherited": 0.9933171191553545,
+    "changed": 5.96,
+    "score": 23.381249301940667,
+    "feedback": {
+      "eil51": [
+        10.328638497652577,
+        4.81220657276994,
+        1.7942893345007178
+      ],
+      "kroA100": [
+        40.31341039375998,
+        4.203082417066071,
+        4.315231166000558
+      ],
+      "pr107": [
+        29.697763131164933,
+        -4.738956729792562,
+        3.829479060000267
+      ],
+      "st70": [
+        13.185185185185176,
+        3.777777777777768,
+        2.6235877839999375
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n < 3:\n        return tuple(a)\n\n    na = [set() for _ in range(n)]\n    nb = [set() for _ in range(n)]\n\n    for i in range(n):\n        x = a[i]\n        na[x].add(a[i - 1])\n        na[x].add(a[(i + 1) % n])\n\n        y = b[i]\n        nb[y].add(b[i - 1])\n        nb[y].add(b[(i + 1) % n])\n\n    used = [False] * n\n    start = rng.randrange(n)\n    child = [start]\n    used[start] = True\n\n    while len(child) < n:\n        cur = child[-1]\n\n        cand = []\n        for v in na[cur]:\n            if not used[v] and v not in cand:\n                cand.append(v)\n        for v in nb[cur]:\n            if not used[v] and v not in cand:\n                cand.append(v)\n\n        if not cand:\n            remaining = [v for v in range(n) if not used[v]]\n            nxt = rng.choice(remaining)\n        else:\n            best = []\n            best_key = None\n\n            for v in cand:\n                rem = set()\n                for u in na[v]:\n                    if not used[u] and u != v:\n                        rem.add(u)\n                for u in nb[v]:\n                    if not used[u] and u != v:\n                        rem.add(u)\n\n                common = (cur in na[v] and cur in nb[v])\n                key = (0 if common else 1, len(rem))\n\n                if best_key is None or key < best_key:\n                    best_key = key\n                    best = [v]\n                elif key == best_key:\n                    best.append(v)\n\n            nxt = best[0] if len(best) == 1 else rng.choice(best)\n\n        child.append(nxt)\n        used[nxt] = True\n\n    return tuple(child)\n",
+    "number": 7,
+    "digest": "97546983dc2db82e85fbc831f64da2ce6ffd926e15c535f2185738f1218dbb81",
+    "same_edges": 0.8175,
+    "inherited": 0.9918133484162895,
+    "changed": 5.9825,
+    "score": 23.933578257574965,
+    "feedback": {
+      "eil51": [
+        8.333333333333336,
+        2.8169014084506987,
+        5.350004932000047
+      ],
+      "kroA100": [
+        36.103279766939195,
+        -0.0070482097547142075,
+        7.222004469499552
+      ],
+      "pr107": [
+        37.29769993002732,
+        2.860980069069825,
+        9.391043877501033
+      ],
+      "st70": [
+        14.0,
+        4.592592592592592,
+        6.98269285599963
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    adj_a = [set() for _ in range(n)]\n    adj_b = [set() for _ in range(n)]\n\n    for tour, adj in ((a, adj_a), (b, adj_b)):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if u != v:\n                adj[u].add(v)\n                adj[v].add(u)\n\n    adj = [adj_a[i] | adj_b[i] for i in range(n)]\n    common = [adj_a[i] & adj_b[i] for i in range(n)]\n\n    min_deg = min(len(adj[i]) for i in range(n))\n    starts = [i for i in range(n) if len(adj[i]) == min_deg]\n    start = rng.choice(starts)\n\n    used = [False] * n\n    used[start] = True\n    child = [start]\n    cur = start\n\n    for _ in range(n - 1):\n        cand = [v for v in adj[cur] if not used[v]]\n\n        if cand:\n            common_cand = [v for v in cand if v in common[cur]]\n            pool = common_cand if common_cand else cand\n        else:\n            pool = [v for v in range(n) if not used[v]]\n\n        best_deg = n + 1\n        ties = []\n\n        for v in pool:\n            deg = 0\n            for w in adj[v]:\n                if not used[w]:\n                    deg += 1\n\n            if deg < best_deg:\n                best_deg = deg\n                ties = [v]\n            elif deg == best_deg:\n                ties.append(v)\n\n        nxt = rng.choice(ties)\n        child.append(nxt)\n        used[nxt] = True\n        cur = nxt\n\n    return tuple(child)\n",
+    "number": 8,
+    "digest": "fe47bf60153b56ff3afac9c89f913b8104e10a5de2820da16810da43e3a2c1ee",
+    "same_edges": 0.815,
+    "inherited": 0.9918612368024132,
+    "changed": 6.0225,
+    "score": 24.02867486658279,
+    "feedback": {
+      "eil51": [
+        5.39906103286385,
+        -0.11737089201878703,
+        4.9238932739999655
+      ],
+      "kroA100": [
+        40.21943426369702,
+        4.109106287003108,
+        9.33739583949955
+      ],
+      "pr107": [
+        33.82953750310362,
+        -0.6071823578538726,
+        10.76452926500042
+      ],
+      "st70": [
+        16.666666666666664,
+        7.259259259259256,
+        6.523846779499763
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n\n    if n == 0:\n        return ()\n    if n <= 3:\n        return tuple(a if rng.randrange(2) == 0 else b)\n\n    # 公共无向边集合（用规范化的二元组表示）\n    common = set()\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if u < v:\n            common.add((u, v))\n        else:\n            common.add((v, u))\n\n    # 合并两个父代的循环无向邻接表\n    adj = [[] for _ in range(n)]\n\n    def add_edges(tour):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if v not in adj[u]:\n                adj[u].append(v)\n            if u not in adj[v]:\n                adj[v].append(u)\n\n    add_edges(a)\n    add_edges(b)\n\n    start = rng.randrange(n)\n    visited = [False] * n\n    visited[start] = True\n    path = [start]\n    cur = start\n\n    for _ in range(n - 1):\n        candidates = []\n        for v in adj[cur]:\n            if not visited[v]:\n                candidates.append(v)\n\n        if not candidates:\n            # 当前城市没有可继承的未访问父代邻接：随机补接\n            unvisited = []\n            for v in range(n):\n                if not visited[v]:\n                    unvisited.append(v)\n            nxt = unvisited[rng.randrange(len(unvisited))]\n        else:\n            best_score = None\n            best = []\n\n            for cand in candidates:\n                # 该候选剩余的未访问父代邻接数\n                rem = 0\n                for w in adj[cand]:\n                    if not visited[w]:\n                        rem += 1\n\n                if cur < cand:\n                    key = (cur, cand)\n                else:\n                    key = (cand, cur)\n\n                # 先偏好公共边，再偏好剩余邻接最少的候选\n                score = (0 if key in common else 1, rem)\n\n                if best_score is None or score < best_score:\n                    best_score = score\n                    best = [cand]\n                elif score == best_score:\n                    best.append(cand)\n\n            nxt = best[rng.randrange(len(best))]\n\n        path.append(nxt)\n        visited[nxt] = True\n        cur = nxt\n\n    return tuple(path)\n",
+    "number": 9,
+    "digest": "1fc4b6cb1fc0551623e2efdc2f5cf73e422e99b42eea774a6e271a34f8d5a891",
+    "same_edges": 1.0,
+    "inherited": 1.0,
+    "changed": 0.0,
+    "score": 25.35813596637937,
+    "feedback": {
+      "eil51": [
+        8.568075117370888,
+        3.0516431924882514,
+        3.065813548000733
+      ],
+      "kroA100": [
+        40.68696551076026,
+        4.57663753406635,
+        7.4829112735005765
+      ],
+      "pr107": [
+        35.6589847188678,
+        1.2222648579103037,
+        7.771252790998915
+      ],
+      "st70": [
+        16.51851851851852,
+        7.111111111111111,
+        4.827494248000221
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 1:\n        return tuple(a)\n\n    # 收集两个父代的环状邻接关系\n    adj = [[] for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            adj[u].append(tour[(i + 1) % n])\n            adj[u].append(tour[(i - 1) % n])\n\n    # 每个城市的父代邻居去重\n    for u in range(n):\n        uniq = []\n        for v in adj[u]:\n            if v not in uniq:\n                uniq.append(v)\n        adj[u] = uniq\n\n    used = [False] * n\n\n    # 随机起点\n    start = a[rng.randrange(n)]\n    route = [start]\n    used[start] = True\n    current = start\n\n    # 维护剩余未访问城市，支持 O(1) 删除\n    unused_cities = list(range(n))\n    pos = list(range(n))\n\n    idx = pos[start]\n    last = unused_cities[-1]\n    unused_cities[idx] = last\n    pos[last] = idx\n    unused_cities.pop()\n    pos[start] = -1\n\n    while len(route) < n:\n        candidates = []\n        for v in adj[current]:\n            if not used[v]:\n                candidates.append(v)\n\n        if candidates:\n            best = []\n            best_count = None\n\n            for v in candidates:\n                cnt = 0\n                for w in adj[v]:\n                    if not used[w]:\n                        cnt += 1\n\n                if best_count is None or cnt < best_count:\n                    best_count = cnt\n                    best = [v]\n                elif cnt == best_count:\n                    best.append(v)\n\n            nxt = best[rng.randrange(len(best))]\n        else:\n            nxt = unused_cities[rng.randrange(len(unused_cities))]\n\n        used[nxt] = True\n        route.append(nxt)\n        current = nxt\n\n        idx = pos[nxt]\n        last = unused_cities[-1]\n        unused_cities[idx] = last\n        pos[last] = idx\n        unused_cities.pop()\n        pos[nxt] = -1\n\n    return tuple(route)\n",
+    "number": 10,
+    "digest": "eafcf09e7784efd0e6bfdd65cb4193a2d7cde40bc2646eb065a67825f76dffc1",
+    "same_edges": 0.805,
+    "inherited": 0.992210407239819,
+    "changed": 5.9875,
+    "score": 24.065528380931905,
+    "feedback": {
+      "eil51": [
+        7.276995305164313,
+        1.7605633802816758,
+        3.6648210624998683
+      ],
+      "kroA100": [
+        40.585941170942576,
+        4.475613194248666,
+        6.819634092999877
+      ],
+      "pr107": [
+        37.584362232805915,
+        3.14764237184842,
+        6.457920690500032
+      ],
+      "st70": [
+        10.814814814814822,
+        1.4074074074074137,
+        3.9536102745005337
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return tuple(a)\n\n    adj_a = [[] for _ in range(n)]\n    adj_b = [[] for _ in range(n)]\n\n    for i in range(n):\n        u = a[i]\n        v = a[i - 1]\n        w = a[(i + 1) % n]\n        if v not in adj_a[u]:\n            adj_a[u].append(v)\n        if w not in adj_a[u]:\n            adj_a[u].append(w)\n\n        u = b[i]\n        v = b[i - 1]\n        w = b[(i + 1) % n]\n        if v not in adj_b[u]:\n            adj_b[u].append(v)\n        if w not in adj_b[u]:\n            adj_b[u].append(w)\n\n    start = rng.choice(a)\n    tour = [start]\n\n    remaining = [x for x in range(n) if x != start]\n    pos = {x: i for i, x in enumerate(remaining)}\n\n    current = start\n\n    while remaining:\n        cand = []\n\n        for x in adj_a[current]:\n            if x in pos and x not in cand:\n                cand.append(x)\n\n        for x in adj_b[current]:\n            if x in pos and x not in cand:\n                cand.append(x)\n\n        common = []\n        for x in cand:\n            if x in adj_a[current] and x in adj_b[current]:\n                common.append(x)\n\n        if common:\n            nxt = rng.choice(common)\n        elif cand:\n            nxt = rng.choice(cand)\n        else:\n            nxt = rng.choice(remaining)\n\n        tour.append(nxt)\n\n        idx = pos[nxt]\n        last = remaining[-1]\n        remaining[idx] = last\n        pos[last] = idx\n        remaining.pop()\n        del pos[nxt]\n\n        current = nxt\n\n    return tuple(tour)\n",
+    "number": 11,
+    "digest": "d614259c949116347a7816619539e297d853c9862bc984918aebc803de1e75da",
+    "same_edges": 0.8175,
+    "inherited": 0.9820818250377075,
+    "changed": 6.315,
+    "score": 22.050520096994777,
+    "feedback": {
+      "eil51": [
+        6.220657276995311,
+        0.7042253521126742,
+        4.345803303000139
+      ],
+      "kroA100": [
+        32.90104313504371,
+        -3.2092848416502022,
+        6.641675126000337
+      ],
+      "pr107": [
+        39.59889849445861,
+        5.162178633501114,
+        7.1846837434995905
+      ],
+      "st70": [
+        9.48148148148148,
+        0.07407407407407085,
+        3.7234166215002915
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2 or a == b:\n        return a\n\n    adj = [[] for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            adj[u].append(tour[i - 1])\n            adj[u].append(tour[(i + 1) % n])\n\n    used = [False] * n\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    start_idx = rng.randrange(n)\n    start = remaining[start_idx]\n\n    last = remaining[-1]\n    remaining[start_idx] = last\n    pos[last] = start_idx\n    remaining.pop()\n\n    used[start] = True\n    child = [start]\n    cur = start\n\n    for _ in range(n - 1):\n        cand = [x for x in adj[cur] if not used[x]]\n\n        if cand:\n            shared = []\n            for x in cand:\n                if cand.count(x) == 2 and x not in shared:\n                    shared.append(x)\n\n            if shared:\n                nxt = rng.choice(shared)\n            else:\n                best = []\n                best_deg = n * 4 + 1\n                checked = []\n\n                for x in cand:\n                    if x in checked:\n                        continue\n                    checked.append(x)\n\n                    deg = 0\n                    for y in adj[x]:\n                        if not used[y]:\n                            deg += 1\n\n                    if deg < best_deg:\n                        best_deg = deg\n                        best = [x]\n                    elif deg == best_deg:\n                        best.append(x)\n\n                nxt = rng.choice(best)\n        else:\n            nxt = rng.choice(remaining)\n\n        used[nxt] = True\n        child.append(nxt)\n        cur = nxt\n\n        idx = pos[nxt]\n        last = remaining[-1]\n        remaining[idx] = last\n        pos[last] = idx\n        remaining.pop()\n\n    return tuple(child)\n",
+    "number": 12,
+    "digest": "274830a817bb2b02ef2169bc43add3909587fe8556728dc35b98d113a42d2c39",
+    "same_edges": 0.8225,
+    "inherited": 0.9918536953242836,
+    "changed": 6.065,
+    "score": 21.20846585064265,
+    "feedback": {
+      "eil51": [
+        6.455399061032862,
+        0.9389671361502252,
+        2.669186345500748
+      ],
+      "kroA100": [
+        35.50418193778779,
+        -0.6061460389061182,
+        5.959921468499488
+      ],
+      "pr107": [
+        34.20761573708327,
+        -0.2291041238742224,
+        5.605592320500364
+      ],
+      "st70": [
+        8.666666666666668,
+        -0.7407407407407405,
+        3.718536427500112
+      ]
+    },
+    "validation": 11.277052546044107,
+    "sha256": "4ebd7e276f188679dc7456faeeaa95ec305bd3e79b0bfd2af79eaf39ea760a76"
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n < 3 or a == b:\n        return a\n\n    # 无向邻接表：每个城市最多保留来自两个父本的 4 个不同邻居\n    adj = [[] for _ in range(n)]\n    for p in (a, b):\n        for i in range(n):\n            u = p[i]\n            left = p[i - 1]\n            right = p[(i + 1) % n]\n            if left != u and left not in adj[u]:\n                adj[u].append(left)\n            if right != u and right not in adj[u]:\n                adj[u].append(right)\n\n    start = a[rng.randrange(n)]\n    seen = [False] * n\n    seen[start] = True\n    child = [start]\n    cur = start\n\n    fallback = a if rng.randrange(2) == 0 else b\n    fp = 0\n\n    for _ in range(n - 1):\n        best = []\n        best_deg = 10\n\n        for v in adj[cur]:\n            if not seen[v]:\n                deg = 0\n                for w in adj[v]:\n                    if not seen[w]:\n                        deg += 1\n                if deg < best_deg:\n                    best_deg = deg\n                    best = [v]\n                elif deg == best_deg:\n                    best.append(v)\n\n        if best:\n            nxt = best[rng.randrange(len(best))]\n        else:\n            while fp < n and seen[fallback[fp]]:\n                fp += 1\n            if fp < n:\n                nxt = fallback[fp]\n                fp += 1\n            else:\n                nxt = -1\n                for v in range(n):\n                    if not seen[v]:\n                        nxt = v\n                        break\n                if nxt < 0:\n                    return a\n\n        seen[nxt] = True\n        child.append(nxt)\n        cur = nxt\n\n    return tuple(child)\n",
+    "number": 13,
+    "digest": "a76540f883bdd560be59b613a9a3dc1f32faff297337d881ee7998fb1e1d331d",
+    "same_edges": 0.8025,
+    "inherited": 0.9925392156862745,
+    "changed": 5.9525,
+    "score": 21.61009983085605,
+    "feedback": {
+      "eil51": [
+        9.507042253521137,
+        3.9906103286384997,
+        3.323891411000659
+      ],
+      "kroA100": [
+        33.04670613664129,
+        -3.063621840052619,
+        5.875030006000088
+      ],
+      "pr107": [
+        29.960725007335842,
+        -4.475994853621653,
+        5.862415102500563
+      ],
+      "st70": [
+        13.925925925925931,
+        4.518518518518523,
+        4.082244896499105
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    # adj[u][v] 表示无向边 (u, v) 在两条父代路线中出现的次数\n    adj = [dict() for _ in range(n)]\n    for parent in (a, b):\n        for i in range(n):\n            u = parent[i]\n            v = parent[(i + 1) % n]\n            adj[u][v] = adj[u].get(v, 0) + 1\n            adj[v][u] = adj[v].get(u, 0) + 1\n\n    # 从父代邻接度最低的城市开始，减少过早形成孤点的概率\n    degrees = [len(adj[c]) for c in range(n)]\n    low = min(degrees)\n    starts = [c for c in range(n) if degrees[c] == low]\n    current = starts[rng.randrange(len(starts))]\n\n    unvisited = set(range(n))\n    unvisited.remove(current)\n    child = [current]\n\n    while unvisited:\n        candidates = [v for v in adj[current] if v in unvisited]\n\n        if candidates:\n            # 优先取两条父代共有的边，平局时随机\n            best_count = 0\n            for v in candidates:\n                if adj[current][v] > best_count:\n                    best_count = adj[current][v]\n            best = [v for v in candidates if adj[current][v] == best_count]\n            nxt = best[rng.randrange(len(best))]\n        else:\n            # 回退：选择在剩余城市中残余父代邻接度最小者\n            remaining = list(unvisited)\n            min_deg = n + 1\n            fallback = []\n            for u in remaining:\n                d = 0\n                for v in adj[u]:\n                    if v in unvisited:\n                        d += 1\n                if d < min_deg:\n                    min_deg = d\n                    fallback = [u]\n                elif d == min_deg:\n                    fallback.append(u)\n            nxt = fallback[rng.randrange(len(fallback))]\n\n        child.append(nxt)\n        unvisited.remove(nxt)\n        current = nxt\n\n    return tuple(child)\n",
+    "number": 14,
+    "digest": "eeedc61337e939038db37148fbba7c194f881ec6aca35bb4832c9d49e520c538",
+    "same_edges": 0.82,
+    "inherited": 0.9831263197586728,
+    "changed": 6.2075,
+    "score": 23.167922478815004,
+    "feedback": {
+      "eil51": [
+        7.042253521126751,
+        1.5258215962441142,
+        3.522804662499766
+      ],
+      "kroA100": [
+        37.623343670707634,
+        1.513015694013724,
+        7.285071340500508
+      ],
+      "pr107": [
+        33.48757420490711,
+        -0.9491456560503835,
+        7.066624389499339
+      ],
+      "st70": [
+        14.518518518518519,
+        5.111111111111111,
+        5.302143223999337
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 1:\n        return tuple(a)\n\n    # 两位父代的无向邻接集合（包含首尾闭合边）\n    na = [set() for _ in range(n)]\n    nb = [set() for _ in range(n)]\n\n    for i in range(n):\n        x = a[i]\n        y = a[(i + 1) % n]\n        na[x].add(y)\n        na[y].add(x)\n\n        x = b[i]\n        y = b[(i + 1) % n]\n        nb[x].add(y)\n        nb[y].add(x)\n\n    # 两父代候选边的并集；共同边用于并列时的偏好\n    adj = [list(na[v] | nb[v]) for v in range(n)]\n    common = [na[v] & nb[v] for v in range(n)]\n\n    # deg[v] 表示城市 v 尚未访问的候选邻居数量\n    deg = [len(adj[v]) for v in range(n)]\n    visited = [False] * n\n\n    # remaining 及其位置数组支持 O(1) 删除随机剩余城市\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    start = remaining[rng.randrange(len(remaining))]\n    child = [start]\n    visited[start] = True\n\n    idx = pos[start]\n    last = remaining[-1]\n    remaining[idx] = last\n    pos[last] = idx\n    remaining.pop()\n    pos[start] = -1\n\n    for u in adj[start]:\n        if not visited[u]:\n            deg[u] -= 1\n\n    while remaining:\n        cur = child[-1]\n        candidates = []\n        for x in adj[cur]:\n            if not visited[x]:\n                candidates.append(x)\n\n        if candidates:\n            # 优先选择剩余候选度最小者，减少孤立城市\n            best = min(deg[x] for x in candidates)\n            tied = [x for x in candidates if deg[x] == best]\n\n            # 仅在并列时偏好两父代共有边\n            preferred = [x for x in tied if x in common[cur]]\n            if preferred:\n                tied = preferred\n\n            nxt = tied[rng.randrange(len(tied))]\n        else:\n            # 候选边耗尽时跳转到任一未访问城市\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        child.append(nxt)\n        visited[nxt] = True\n\n        idx = pos[nxt]\n        last = remaining[-1]\n        remaining[idx] = last\n        pos[last] = idx\n        remaining.pop()\n        pos[nxt] = -1\n\n        for u in adj[nxt]:\n            if not visited[u]:\n                deg[u] -= 1\n\n    return tuple(child)\n",
+    "number": 15,
+    "digest": "03dc553b3f330ae20996b945ac6b11b94f6929380f10263d57b2cf4de930b27a",
+    "same_edges": 0.8275,
+    "inherited": 0.992472850678733,
+    "changed": 5.9825,
+    "score": 21.752549529772015,
+    "feedback": {
+      "eil51": [
+        7.276995305164313,
+        1.7605633802816758,
+        6.263918478500273
+      ],
+      "kroA100": [
+        33.878394887698526,
+        -2.2319330889953832,
+        10.485087962000762
+      ],
+      "pr107": [
+        34.7436968151141,
+        0.3069769541566032,
+        11.045352264500252
+      ],
+      "st70": [
+        11.111111111111116,
+        1.7037037037037077,
+        8.138019050499679
+      ]
+    }
+  },
+  {
+    "line": "crossover",
+    "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3 or a == b:\n        return a\n\n    # adj[x]: 双亲中 x 的无向邻居并集\n    # common[x]: 双亲共有的、与 x 相连的邻居\n    adj = [[] for _ in range(n)]\n    common = [[] for _ in range(n)]\n\n    for i in range(n):\n        x = a[i]\n        adj[x].append(a[i - 1])\n        adj[x].append(a[(i + 1) % n])\n\n    for i in range(n):\n        x = b[i]\n        left = b[i - 1]\n        right = b[(i + 1) % n]\n\n        if left in adj[x]:\n            common[x].append(left)\n        else:\n            adj[x].append(left)\n\n        if right in adj[x]:\n            common[x].append(right)\n        else:\n            adj[x].append(right)\n\n    # 每个城市当前的可用父代邻接数，最大为 4\n    deg = [len(adj[x]) for x in range(n)]\n    buckets = [set() for _ in range(5)]\n    for x in range(n):\n        buckets[deg[x]].add(x)\n\n    remaining = set(range(n))\n    start = rng.sample(range(n), 1)[0]\n    child = [start]\n\n    remaining.remove(start)\n    buckets[deg[start]].remove(start)\n    for y in adj[start]:\n        if y in remaining:\n            old = deg[y]\n            buckets[old].remove(y)\n            deg[y] = old - 1\n            buckets[old - 1].add(y)\n\n    cur = start\n\n    while remaining:\n        best_rank = None\n        best = []\n\n        for x in adj[cur]:\n            if x in remaining:\n                # 先比较剩余可用邻接数，再比较是否为双亲共有边\n                common_flag = 0 if x in common[cur] else 1\n                rank = deg[x] * 2 + common_flag\n\n                if best_rank is None or rank < best_rank:\n                    best_rank = rank\n                    best = [x]\n                elif rank == best_rank:\n                    best.append(x)\n\n        if best:\n            nxt = rng.sample(best, 1)[0]\n        else:\n            d = 0\n            while d < len(buckets) and not buckets[d]:\n                d += 1\n\n            if d == len(buckets):\n                nxt = rng.sample(list(remaining), 1)[0]\n            else:\n                nxt = rng.sample(list(buckets[d]), 1)[0]\n\n        child.append(nxt)\n\n        remaining.remove(nxt)\n        buckets[deg[nxt]].remove(nxt)\n\n        for y in adj[nxt]:\n            if y in remaining:\n                old = deg[y]\n                buckets[old].remove(y)\n                deg[y] = old - 1\n                buckets[old - 1].add(y)\n\n        cur = nxt\n\n    return tuple(child)\n",
+    "number": 16,
+    "digest": "d1e42da947dc33105a75430586841d6a019ff538d6adabb60d2b3b7dc5e03d06",
+    "same_edges": 0.825,
+    "inherited": 0.9933084464555053,
+    "changed": 6.0425,
+    "score": 27.892525503531203,
+    "feedback": {
+      "eil51": [
+        8.80281690140846,
+        3.2863849765258237,
+        6.347484783001164
+      ],
+      "kroA100": [
+        35.60990508410864,
+        -0.5004228925852701,
+        11.372407191999628
+      ],
+      "pr107": [
+        47.009231880459566,
+        12.57251201950207,
+        13.998126824500105
+      ],
+      "st70": [
+        20.14814814814815,
+        10.74074074074074,
+        8.995254355500037
+      ]
+    }
+  }
+]

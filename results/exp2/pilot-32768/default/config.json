@@ -1,0 +1,8 @@
+{
+  "mode": "pilot",
+  "lines": [
+    "crossover"
+  ],
+  "model": "deepseek-flash",
+  "max_tokens": 32768
+}

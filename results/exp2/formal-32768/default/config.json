@@ -1,0 +1,9 @@
+{
+  "mode": "formal",
+  "lines": [
+    "crossover",
+    "mutate"
+  ],
+  "model": "deepseek-flash",
+  "max_tokens": 32768
+}

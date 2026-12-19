@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：把路线视为环，随机截取长度以 1 为主、偶尔为 2 或 3 的连续块，将其从原位置删除，再插入剩余环的另一个随机间隙；对长度大于 1 的块以一定概率翻转，最后旋转回原首城市以保持编码位置相对稳定。它不同于基线的原地段反转，本质上是一次随机的 Or-opt/块搬迁式三边重连，不评估任何候选路线或邻域，不属于局部搜索。\n\n退化情况：`n <= 3` 时直接返回，因为对称 TSP 下没有有意义的非等价环结构；块长封顶为 `n-2`，保证剩余部分至少有两个城市和一个可选的异于原位置的间隙；`n <= 5` 不翻转块，避免小规模下翻转后仅得到原路线的旋转或整体反向。极小规模或特殊对称下仍可能产生目标值相等的等价表示，这是允许的中性变异。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    u = rng.random()\n    if u < 0.60:\n        block_len = 1\n    elif u < 0.88:\n        block_len = 2\n    else:\n        block_len = 3\n\n    if block_len > n - 2:\n        block_len = n - 2\n\n    start = rng.randrange(n)\n    block = tuple(tour[(start + k) % n] for k in range(block_len))\n    rest = tuple(\n        tour[(start + block_len + k) % n]\n        for k in range(n - block_len)\n    )\n\n    # rest 有 len(rest) 个环形间隙；间隙 0 是删除块后的原间隙。\n    gap = 1 + rng.randrange(len(rest) - 1)\n\n    if block_len > 1 and n > 5 and rng.random() < 0.25:\n        block = block[::-1]\n\n    child = rest[:gap] + block + rest[gap:]\n\n    # 旋转回父代首城市，减少无关的表示漂移。\n    anchor = tour[0]\n    pos = child.index(anchor)\n    return child[pos:] + child[:pos]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 11708,
+    "prompt_tokens": 311,
+    "total_tokens": 12019,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 11208,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 54.091669105999244,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用**双桥扰动（double-bridge）**：在路线内部选三个不同切点，把路线切成四段非空的 `A|B|C|D`，重排为 `A|C|B|D`。它保持各段内部方向不变，只改变四个边界，和基线的“区间反转”不同；对对称 TSP 可在不依赖城市编号/几何信息的情况下跳出局部结构。\n\n退化情况：`n < 4` 时不存在三个不同的内部切点，直接原样返回；`n >= 4` 时三个切点均取内部不同位置，因此 `A、B、C、D` 均非空，输出仍覆盖每个城市恰好一次，且不会退化为原排列。对于 `n = 2` 或 `3`，所有路线在旋转/反向下本来就等价，原样返回也无影响。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return tour[:a] + tour[b:c] + tour[a:b] + tour[c:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 2557,
+    "prompt_tokens": 311,
+    "total_tokens": 2868,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 2295,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 12.955383091999465,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用**公共边优先的边重组交叉（Edge Recombination）**：把两条父路线视为无向哈密顿回路，因此天然满足对称 TSP 的旋转、反向等价性。为每个城市合并双亲的邻接候选，并单独标记双亲共有边；从低度城市中随机选起点，逐步扩展子路线时优先走共有边，否则从当前候选里选择“剩余可用邻接数”最少者，平局由 `rng` 随机决定。这样能尽量保留父代边和共同片段，同时避免过早形成孤立城市。\n\n退化情况：`n<=2` 直接返回 `a`（旋转反向意义下唯一）；双亲相同或反向等价时共有边构成完整回路，会沿父回路生成等价路线；无共有边时退化为按并集邻接的剩余度启发式；当前城市无未访问邻接时，从全部未访问城市中选择剩余度最小者作为断点续接，保证始终覆盖所有城市且不重复。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    adj_a = [set() for _ in range(n)]\n    adj_b = [set() for _ in range(n)]\n\n    for tour, adj in ((a, adj_a), (b, adj_b)):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if u != v:\n                adj[u].add(v)\n                adj[v].add(u)\n\n    adj = [adj_a[i] | adj_b[i] for i in range(n)]\n    common = [adj_a[i] & adj_b[i] for i in range(n)]\n\n    min_deg = min(len(adj[i]) for i in range(n))\n    starts = [i for i in range(n) if len(adj[i]) == min_deg]\n    start = rng.choice(starts)\n\n    used = [False] * n\n    used[start] = True\n    child = [start]\n    cur = start\n\n    for _ in range(n - 1):\n        cand = [v for v in adj[cur] if not used[v]]\n\n        if cand:\n            common_cand = [v for v in cand if v in common[cur]]\n            pool = common_cand if common_cand else cand\n        else:\n            pool = [v for v in range(n) if not used[v]]\n\n        best_deg = n + 1\n        ties = []\n\n        for v in pool:\n            deg = 0\n            for w in adj[v]:\n                if not used[w]:\n                    deg += 1\n\n            if deg < best_deg:\n                best_deg = deg\n                ties = [v]\n            elif deg == best_deg:\n                ties.append(v)\n\n        nxt = rng.choice(ties)\n        child.append(nxt)\n        used[nxt] = True\n        cur = nxt\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 6777,
+    "prompt_tokens": 311,
+    "total_tokens": 7088,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 6132,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 28.976966535999964,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

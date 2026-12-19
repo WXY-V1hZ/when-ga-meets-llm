@@ -1,0 +1,29 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用按规模分治的双机制变异。对中小规模路线（`n <= 80`）使用小段循环插入（Or-opt 类）：取长度不超过 3 的内部连续段，在排除原缺口的循环缺口中插入，段长大于 1 时可随机反转，避免产生纯旋转等价路线。对较大规模路线使用三点切分的相邻块交换（双桥式）：交换两个连续块并保持块内顺序，改变四条边界，增强大路线多样性。退化情况：`n < 4` 直接返回；小规模分支中段长受 `n // 2` 限制，候选插入缺口排除原位置及首尾等价位置；段长为 1 时不反转；所有情况均只做切片重排，保证每个城市恰好出现一次。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    if n <= 80:\n        seg_len = rng.randrange(1, min(3, n // 2) + 1)\n\n        # 只取内部连续段，避免跨越线性首尾造成纯旋转\n        i = rng.randrange(1, n - seg_len)\n        seg = tour[i:i + seg_len]\n        rest = tour[:i] + tour[i + seg_len:]\n\n        m = len(rest)\n        # rest 的循环缺口为 0..m-1；原缺口为 i，需排除\n        q = rng.randrange(m - 1)\n        k = q if q < i else q + 1\n\n        if seg_len > 1 and rng.randrange(2):\n            seg = seg[::-1]\n\n        return rest[:k] + seg + rest[k:]\n\n    # 大规模：交换两个相邻内部块，保持块内顺序\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 5904,
+    "prompt_tokens": 872,
+    "total_tokens": 6776,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 5463,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 616
+  },
+  "seconds": 27.175364081000225,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n融合两个父本的思路\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tuple(tour)\n\n    seg_len = rng.randrange(1, min(3, n // 2) + 1)\n\n    # 只取内部连续段，避免跨越线性首尾造成纯旋转\n    i = rng.randrange(1, n - seg_len)\n    seg = tour[i:i + seg_len]\n    rest = tour[:i] + tour[i + seg_len:]\n\n    m = len(rest)\n    # rest 的循环缺口为 0..m-1；原缺口为 i，需排除\n    q = rng.randrange(m - 1)\n    k = q if q < i else q + 1\n\n    if seg_len > 1 and rng.randrange(2):\n        seg = seg[::-1]\n\n    return rest[:k] + seg + rest[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [11.032863849765251, 5.516431924882614, 0.801511873999516], \"kroA100\": [69.16643172634151, 33.056103749647605, 1.9175574529999722], \"pr107\": [62.84901699659166, 28.412297135634162, 1.8575439729993377], \"st70\": [22.296296296296305, 12.888888888888896, 1.4300996370002395]}\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [16.666666666666675, 11.150234741784038, 1.1713918450004712], \"kroA100\": [66.62202800488676, 30.51170002819285, 1.1749400900007458], \"pr107\": [54.24689072974742, 19.810170868789925, 1.499917077500868], \"st70\": [33.85185185185185, 24.44444444444444, 1.3175016175000565]}",
+  "parents": [
+    "70f7e7f4eb31c9c1a0b54e7dc670e73d3aee2b96b23728c93fca3dd4306ffd26",
+    "fcca827eea803b1ad1507c46f3d88ae4310e7f175f835844e44f0844d95c6ccd"
+  ]
+}

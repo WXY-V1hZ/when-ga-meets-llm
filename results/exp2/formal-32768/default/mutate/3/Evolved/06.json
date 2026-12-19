@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：在环状路线上随机取 3 个切点，将路线分成 3 个非空可变长度块；随机选择 7 种重连方式之一，允许交换块顺序及翻转部分块，从而形成广义 3-opt/块交换变异。该算子只改变少数边界连接，且因对称 TSP 的旋转、反向等价性，结果会回转到父本首城市为起点，并排除与父本同环或整体反向等价的无效结果。相比固定短块搬移，它可一次移动任意长度块，更利于较大实例跳出局部结构。\n\n退化情况：`n <= 3` 时任意汉密尔顿环等价，直接返回；切点相邻会形成长度为 1 的块，其翻转无效果，但会被等价性检查过滤；连续 4 次均退化时，回退为交换两个相邻城市。全程只使用传入的 `rng` 和内置容器，不计算路线长度、不做局部搜索。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    anchor = tour[0]\n    reverse_tour = (anchor,) + tour[:0:-1]\n\n    for _ in range(4):\n        i, j, k = sorted(rng.sample(range(n), 3))\n\n        # 三个非空环状块，保持各自当前方向\n        a = tour[i:j]\n        b = tour[j:k]\n        c = tour[k:] + tour[:i]\n\n        mode = rng.randrange(7)\n        if mode == 0:\n            seq = a + c + b\n        elif mode == 1:\n            seq = a + c[::-1] + b\n        elif mode == 2:\n            seq = a + c + b[::-1]\n        elif mode == 3:\n            seq = a + c[::-1] + b[::-1]\n        elif mode == 4:\n            seq = a + b[::-1] + c\n        elif mode == 5:\n            seq = a + b + c[::-1]\n        else:\n            seq = a + b[::-1] + c[::-1]\n\n        # 回转到父本首城市，避免产生纯旋转等价\n        p = seq.index(anchor)\n        candidate = seq[p:] + seq[:p]\n\n        # 排除无变化以及整体反向等价\n        if candidate != tour and candidate != reverse_tour:\n            return candidate\n\n    # 小规模或连续退化时的确定性回退：交换相邻两个城市\n    return (tour[0], tour[2], tour[1]) + tour[3:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 13923,
+    "prompt_tokens": 636,
+    "total_tokens": 14559,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 13348,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 380
+  },
+  "seconds": 69.71417420800026,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    max_k = min(3, n - 2)\n    k = rng.randrange(1, max_k + 1)\n\n    start = rng.randrange(0, n - k + 1)\n    segment = tour[start:start + k]\n    rest = tour[:start] + tour[start + k:]\n\n    # 在 rest 的所有插入位置中随机选一个，并排除原位置 start\n    pos = rng.randrange(len(rest))\n    if pos >= start:\n        pos += 1\n\n    if k > 1 and rng.randrange(2) == 0:\n        segment = segment[::-1]\n\n    return rest[:pos] + segment + rest[pos:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [8.568075117370888, 3.0516431924882514, 0.81221530250059], \"kroA100\": [48.77361150267832, 12.663283525984411, 1.4299766394997278], \"pr107\": [77.86041577319821, 43.42369591224072, 1.4779058229996735], \"st70\": [33.111111111111114, 23.703703703703706, 1.349508718000834]}",
+  "parents": [
+    "bfb8db0edc58198fa4e9ee815fba1812e50c9acdcd96e94122c9376207b7a080"
+  ]
+}

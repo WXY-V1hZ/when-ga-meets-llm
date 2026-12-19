@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "**机制：** 采用“公共边偏好 + 最少剩余邻接”的无向边重组交叉。由于对称 TSP 中旋转、反向等价，将父代路线视为无向环边集：为每个城市合并两个父代中的循环邻接城市并去重；从随机起点开始逐步成路，在当前位置的未访问父代邻接城市中，优先选择两个父代共有的边，其次选择当前可用邻接数最少的城市（fail-first，降低被迫断边概率），同分用 `rng` 随机选择。没有可用父代邻接时，从剩余未访问城市中随机补接。该算子只继承/重组邻接边，与基线的顺序片段交叉机制不同。\n\n**退化情况：** `n==0` 返回空元组；`n<=3` 时无向环结构退化（尤其三点环所有排列等价），随机返回一个父代；父代邻接去重后若当前位置无未访问候选，则随机选择未访问城市；两父代相同时沿同一无向环重建原路线。全程只使用内置容器、传入的 `rng`，无导入、无外部状态、无局部搜索。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n\n    if n == 0:\n        return ()\n    if n <= 3:\n        return tuple(a if rng.randrange(2) == 0 else b)\n\n    # 公共无向边集合（用规范化的二元组表示）\n    common = set()\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if u < v:\n            common.add((u, v))\n        else:\n            common.add((v, u))\n\n    # 合并两个父代的循环无向邻接表\n    adj = [[] for _ in range(n)]\n\n    def add_edges(tour):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if v not in adj[u]:\n                adj[u].append(v)\n            if u not in adj[v]:\n                adj[v].append(u)\n\n    add_edges(a)\n    add_edges(b)\n\n    start = rng.randrange(n)\n    visited = [False] * n\n    visited[start] = True\n    path = [start]\n    cur = start\n\n    for _ in range(n - 1):\n        candidates = []\n        for v in adj[cur]:\n            if not visited[v]:\n                candidates.append(v)\n\n        if not candidates:\n            # 当前城市没有可继承的未访问父代邻接：随机补接\n            unvisited = []\n            for v in range(n):\n                if not visited[v]:\n                    unvisited.append(v)\n            nxt = unvisited[rng.randrange(len(unvisited))]\n        else:\n            best_score = None\n            best = []\n\n            for cand in candidates:\n                # 该候选剩余的未访问父代邻接数\n                rem = 0\n                for w in adj[cand]:\n                    if not visited[w]:\n                        rem += 1\n\n                if cur < cand:\n                    key = (cur, cand)\n                else:\n                    key = (cand, cur)\n\n                # 先偏好公共边，再偏好剩余邻接最少的候选\n                score = (0 if key in common else 1, rem)\n\n                if best_score is None or score < best_score:\n                    best_score = score\n                    best = [cand]\n                elif score == best_score:\n                    best.append(cand)\n\n            nxt = best[rng.randrange(len(best))]\n\n        path.append(nxt)\n        visited[nxt] = True\n        cur = nxt\n\n    return tuple(path)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 5307,
+    "prompt_tokens": 311,
+    "total_tokens": 5618,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 4496,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 23.23242938200019,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

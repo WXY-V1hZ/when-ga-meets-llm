@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用“随机块搬移（Or-opt 风格）+ 少量环形双桥”的复合变异。多数情况下从环状路线中抽取长度 1–3 的连续块，插入到另一个随机边界，保留块内顺序并只改变少量边，适合在已收敛解附近微调；约 1/4 且 \\(n\\ge6\\) 时执行双桥，将路线切成四段 \\(A,B,C,D\\) 后重排为 \\(A,D,C,B\\)，一次改变四条边以跳出局部最优。两种操作都只依赖传入的 `rng`，不依赖城市编号几何意义，也不做局部搜索。\n\n退化情况：\\(n<4\\) 时任何非平凡改动在旋转/反向等价下意义很小，直接返回原路线；\\(4\\le n<6\\) 禁用双桥，只做单城市搬移；搬移时显式排除原插入边界，避免空操作。所有返回仍是覆盖每个城市恰好一次的元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    # 环形双桥：约 25% 概率，且仅对 n >= 6 使用，避免小规模时退化为整环反向\n    if n >= 6 and rng.randrange(4) == 0:\n        i, j, k = sorted(rng.sample(range(1, n), 3))\n        a = tour[:i]\n        b = tour[i:j]\n        c = tour[j:k]\n        d = tour[k:]\n        return a + d + c + b\n\n    # 连续块搬移：块长随规模限制，避免过度破坏\n    if n >= 12:\n        max_k = 3\n    elif n >= 6:\n        max_k = 2\n    else:\n        max_k = 1\n\n    k = rng.randrange(1, max_k + 1)\n    start = rng.randrange(n - k + 1)\n\n    block = tour[start:start + k]\n    rest = tour[:start] + tour[start + k:]\n    m = len(rest)\n\n    # rest 中与原块位置对应的插入边界，必须排除\n    avoid = start % m\n\n    # 在环状路线的 m 个边界中选一个不同于 avoid 的边界\n    pos = rng.randrange(m - 1)\n    if pos >= avoid:\n        pos += 1\n\n    return rest[:pos] + block + rest[pos:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 9602,
+    "prompt_tokens": 311,
+    "total_tokens": 9913,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 9049,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 41.97049828400122,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

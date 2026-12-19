@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用双桥式 4-opt 扰动。先随机旋转路线以使环形边界切口无偏，再在内部选 3 个互异切点，将路线拆成 A、B、C、D 四段且不反转段内顺序，按 A+D+C+B 重组，从而替换 4 条环边。它不同于基线的单段反转（2-opt），不使用距离信息或局部搜索。退化情况：n<5 时直接返回原路线；n=4 时双桥结果等价于整条路线反向，不改变对称 TSP 长度；n≤3 无更优的独立环序，也原样返回。切点互异保证各段非空，输出仍为覆盖全部城市一次的元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 5:\n        return tour\n\n    shift = rng.randrange(n)\n    rotated = tour[shift:] + tour[:shift]\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n\n    # A = rotated[:a], B = rotated[a:b], C = rotated[b:c], D = rotated[c:]\n    # Double-bridge: A + D + C + B\n    return rotated[:a] + rotated[c:] + rotated[b:c] + rotated[a:b]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 5799,
+    "prompt_tokens": 311,
+    "total_tokens": 6110,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 5500,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 25.021902444999796,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

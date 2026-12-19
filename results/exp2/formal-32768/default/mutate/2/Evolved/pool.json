@@ -1,0 +1,517 @@
+[
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 3:\n        return tour\n\n    k = rng.randint(1, min(3, n - 2))\n    start = rng.randrange(n)\n\n    segment = tuple(tour[(start + t) % n] for t in range(k))\n    rest = tuple(tour[(start + k + t) % n] for t in range(n - k))\n\n    # rest 的第 0 个空隙就是原插入位置；排除它以避免无效移动。\n    insert_at = rng.randrange(1, len(rest))\n    return rest[:insert_at] + segment + rest[insert_at:]\n",
+    "number": 1,
+    "digest": "db35f5bc202aa3873c99e2d65aada53154cea62498ff838edfacf7c9b7e23364",
+    "same_edges": 0.0,
+    "inherited": 0.7815739064856712,
+    "changed": 2.7275,
+    "score": 33.397012141824476,
+    "feedback": {
+      "eil51": [
+        9.507042253521124,
+        3.9906103286384873,
+        1.1457122685005743
+      ],
+      "kroA100": [
+        54.17958838455033,
+        18.06926040785642,
+        1.6273613905004822
+      ],
+      "pr107": [
+        41.53104755885606,
+        7.094327697898564,
+        1.9659756824994474
+      ],
+      "st70": [
+        28.37037037037038,
+        18.962962962962973,
+        1.469604208000419
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n\n    if n < 2:\n        return tuple(tour)\n\n    if n < 5:\n        i, j = rng.sample(range(n), 2)\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    max_len = min(3, n - 2)\n    length = rng.randint(1, max_len)\n    start = rng.randrange(n - length + 1)\n\n    block = tour[start:start + length]\n    rest = tour[:start] + tour[start + length:]\n\n    candidates = list(range(len(rest) + 1))\n    candidates.remove(start)\n\n    if start == 0 and len(rest) in candidates:\n        candidates.remove(len(rest))\n    if start == len(rest) and 0 in candidates:\n        candidates.remove(0)\n\n    pos = candidates[rng.randrange(len(candidates))]\n    return rest[:pos] + block + rest[pos:]\n",
+    "number": 2,
+    "digest": "fea5e33154f347601d8868c3466c146ca478fcd1492c652a050af70964f7607b",
+    "same_edges": 0.0975,
+    "inherited": 0.8300931372549019,
+    "changed": 2.5325,
+    "score": 37.791711025990665,
+    "feedback": {
+      "eil51": [
+        9.037558685446012,
+        3.5211267605633747,
+        1.2148426515004758
+      ],
+      "kroA100": [
+        57.245559627854526,
+        21.135231651160616,
+        1.4789426204997653
+      ],
+      "pr107": [
+        60.80965171658805,
+        26.372931855630554,
+        1.7469424975006405
+      ],
+      "st70": [
+        24.074074074074083,
+        14.666666666666675,
+        1.3347438539994982
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n\n    if n < 2:\n        return tuple(tour)\n\n    if n < 4:\n        i, j = rng.sample(range(n), 2)\n        t = list(tour)\n        t[i], t[j] = t[j], t[i]\n        return tuple(t)\n\n    c1, c2, c3 = sorted(rng.sample(range(1, n), 3))\n\n    a = tour[:c1]\n    b = tour[c1:c2]\n    c = tour[c2:c3]\n    d = tour[c3:]\n\n    return a[::-1] + c + b + d\n",
+    "number": 3,
+    "digest": "c576e55a2c36800aa1079963d07f5516f7a2fafbf17b5ee28b6c72f1939086ab",
+    "same_edges": 0.0,
+    "inherited": 0.7564151583710407,
+    "changed": 3.4025,
+    "score": 50.48777906263701,
+    "feedback": {
+      "eil51": [
+        21.0093896713615,
+        15.492957746478863,
+        0.9560694720003085
+      ],
+      "kroA100": [
+        77.71825956207122,
+        41.607931585377315,
+        1.9987428600006751
+      ],
+      "pr107": [
+        68.03828183193012,
+        33.601561970972625,
+        1.8261111704996438
+      ],
+      "st70": [
+        35.18518518518519,
+        25.777777777777782,
+        1.5209285149994685
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return tour[:a] + tour[b:c] + tour[a:b] + tour[c:]\n",
+    "number": 4,
+    "digest": "a692e5e492726dcd1ba944d6af5e1478d1d8a5a2577e9658ae07c5af23c5fe16",
+    "same_edges": 0.0,
+    "inherited": 0.7812941176470588,
+    "changed": 2.73,
+    "score": 42.84685931328817,
+    "feedback": {
+      "eil51": [
+        16.666666666666675,
+        11.150234741784038,
+        1.0040364455007875
+      ],
+      "kroA100": [
+        66.62202800488676,
+        30.51170002819285,
+        1.227522312000474
+      ],
+      "pr107": [
+        54.24689072974742,
+        19.810170868789925,
+        1.4531047400005264
+      ],
+      "st70": [
+        33.85185185185185,
+        24.44444444444444,
+        1.393630660000781
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    r = rng.random()\n\n    # 1) 环形 Or-opt：剪下一段，可翻转后移到其他空隙。\n    if r < 0.68:\n        max_short = min(3, n - 2)\n        if max_short < 1:\n            return tour\n\n        # 偶尔使用稍长的块，但限制规模以免过度破坏。\n        if n >= 12 and rng.random() < 0.18:\n            upper = min(8, n // 4, n - 2)\n            if upper < 1:\n                upper = max_short\n            k = rng.randint(1, upper)\n        else:\n            k = rng.randint(1, max_short)\n\n        start = rng.randrange(n)\n        segment = tuple(tour[(start + t) % n] for t in range(k))\n        rest = tuple(tour[(start + k + t) % n] for t in range(n - k))\n\n        if k > 1 and rng.random() < 0.30:\n            segment = segment[::-1]\n\n        m = len(rest)\n        if m <= 1:\n            return tour\n\n        # 近位插入保留多数已有邻接；全环插入用于探索。\n        if rng.random() < 0.60:\n            shift = min(3, m - 1)\n            if rng.random() < 0.5:\n                insert_at = rng.randint(1, shift)\n            else:\n                insert_at = rng.randint(m - shift, m - 1)\n        else:\n            insert_at = rng.randrange(1, m)\n\n        return rest[:insert_at] + segment + rest[insert_at:]\n\n    # 2) 交换两个不同位置的城市。\n    if r < 0.88:\n        i, j = rng.sample(range(n), 2)\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    # 3) 四段重排：较大的多样性扰动，四段均非空。\n    p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n    a = tour[:p1]\n    b = tour[p1:p2]\n    c = tour[p2:p3]\n    d = tour[p3:]\n\n    choice = rng.randint(0, 2)\n    if choice == 0:\n        return a + c + b + d\n    if choice == 1:\n        return a + d + b + c\n    return a + c + d + b\n",
+    "number": 5,
+    "digest": "31d792411f64afd6bb72e6706498e6db18f297f91db9ce5bef6f31cf95e460d7",
+    "same_edges": 0.05,
+    "inherited": 0.8074268476621418,
+    "changed": 2.625,
+    "score": 32.25818025493425,
+    "feedback": {
+      "eil51": [
+        11.737089201877938,
+        6.220657276995301,
+        1.2387597445003848
+      ],
+      "kroA100": [
+        54.14904614227987,
+        18.038718165585962,
+        1.8647967470005824
+      ],
+      "pr107": [
+        43.442881971875494,
+        9.006162110917998,
+        1.907902746000218
+      ],
+      "st70": [
+        19.70370370370371,
+        10.296296296296301,
+        1.0619209434989898
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n\n    if n < 2:\n        return tuple(tour)\n\n    t = tuple(tour)\n\n    if n < 5:\n        i, j = rng.sample(range(n), 2)\n        arr = list(t)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    # 随机双桥：A|B|C|D -> A|D|C|B\n    if n >= 8 and rng.random() < 0.28:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n        return t[:a] + t[c:] + t[b:c] + t[a:b]\n\n    # 有偏片段移位：短片段更常见\n    max_len = min(6, max(3, n // 12), n - 3)\n    r = rng.random()\n    if max_len <= 3:\n        length = 1 + int(r * max_len)\n    else:\n        length = 1 + int(r * r * max_len)\n\n    start = rng.randrange(n - length + 1)\n    block = t[start:start + length]\n    rest = t[:start] + t[start + length:]\n    m = len(rest)\n\n    candidates = list(range(m + 1))\n    if start in candidates:\n        candidates.remove(start)\n\n    # 在环形路线意义下排除旋转等价的原位插入\n    if start == 0 and m in candidates:\n        candidates.remove(m)\n    if start == m and 0 in candidates:\n        candidates.remove(0)\n\n    if not candidates:\n        i, j = rng.sample(range(n), 2)\n        arr = list(t)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    pos = candidates[rng.randrange(len(candidates))]\n    return rest[:pos] + block + rest[pos:]\n",
+    "number": 6,
+    "digest": "f1f7e981f8a5f8a2d0c2375b8827d58d5123118c990ba56c513cf7968d5e8b32",
+    "same_edges": 0.0975,
+    "inherited": 0.8219879336349925,
+    "changed": 2.75,
+    "score": 35.28402274340537,
+    "feedback": {
+      "eil51": [
+        12.441314553990612,
+        6.924882629107975,
+        1.1858769690006739
+      ],
+      "kroA100": [
+        55.20627760548821,
+        19.0959496287943,
+        1.8823623429998406
+      ],
+      "pr107": [
+        48.22923955488341,
+        13.792519693925911,
+        1.3265207314998406
+      ],
+      "st70": [
+        25.25925925925926,
+        15.851851851851851,
+        1.34614968149981
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n\n    if n < 2:\n        return tuple(tour)\n\n    if n < 8:\n        i, j = rng.sample(range(n), 2)\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n\n    # A + D + C + B：双桥重连，所有城市恰好出现一次。\n    return tour[:a] + tour[c:] + tour[b:c] + tour[a:b]\n",
+    "number": 7,
+    "digest": "0a18dcbb26c0491465d80f15ff03255133340319715d50742d4f326b2edf4996",
+    "same_edges": 0.0975,
+    "inherited": 0.8050180995475112,
+    "changed": 3.215,
+    "score": 57.21099644917254,
+    "feedback": {
+      "eil51": [
+        22.300469483568076,
+        16.78403755868544,
+        1.0993985619998057
+      ],
+      "kroA100": [
+        86.18315947749271,
+        50.0728315007988,
+        1.4585218114998497
+      ],
+      "pr107": [
+        80.5825790578516,
+        46.14585919689411,
+        2.086786210500577
+      ],
+      "st70": [
+        39.77777777777778,
+        30.37037037037037,
+        1.3342610885001704
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    if n < 4:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    op = rng.randrange(100)\n\n    # 65%：循环连续小块重定位，块长 1..3，排除原来的循环插入空隙\n    if op < 65:\n        k = rng.randint(1, min(3, n - 2))\n        start = rng.randrange(n)\n\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        # n-k >= 2，故 1..len(rest)-1 非空，且不同于原循环位置\n        pos = rng.randrange(1, len(rest))\n        return rest[:pos] + segment + rest[pos:]\n\n    # 23%：随机短区间反转，限制长度以避免整圈反转退化\n    if op < 88:\n        length = rng.randint(2, min(5, n - 1))\n        start = rng.randrange(n - length + 1)\n        return t[:start] + t[start:start + length][::-1] + t[start + length:]\n\n    # 12%：切分为 A/B/C/D 并交换中间相邻两块：A + C + B + D\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return t[:a] + t[b:c] + t[a:b] + t[c:]\n",
+    "number": 8,
+    "digest": "e2e75ff3e235f740aa97170e99dd20e21b3be3b695172521cec94cd39a21a7c9",
+    "same_edges": 0.02,
+    "inherited": 0.7985263951734539,
+    "changed": 2.525,
+    "score": 28.68855252390848,
+    "feedback": {
+      "eil51": [
+        14.671361502347423,
+        9.154929577464786,
+        0.8246497255004215
+      ],
+      "kroA100": [
+        43.54383986467437,
+        7.433511887980458,
+        1.5752487150002707
+      ],
+      "pr107": [
+        34.46493465453806,
+        0.028214793580566777,
+        1.6102530665002632
+      ],
+      "st70": [
+        22.07407407407407,
+        12.66666666666666,
+        1.2346239775006325
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    if n < 4:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    op = rng.randrange(100)\n\n    # 55%：循环连续块重定位，块长 1..4，并偶尔翻转块方向\n    if op < 55:\n        k = rng.randint(1, min(4, n - 2))\n        start = rng.randrange(n)\n\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        # len(rest) >= 2，故 1..len(rest)-1 非空且不是原循环位置\n        pos = rng.randrange(1, len(rest))\n\n        if k > 1 and rng.randrange(100) < 18:\n            segment = segment[::-1]\n\n        return rest[:pos] + segment + rest[pos:]\n\n    # 24%：循环 2-opt 反转，长度不超过半圈以避免补弧等价退化\n    if op < 79:\n        half = n // 2\n\n        if rng.randrange(100) < 70:\n            hi = min(6, half)\n        else:\n            hi = half\n\n        k = rng.randint(2, hi)\n        start = rng.randrange(n)\n        seq = t[start:] + t[:start]\n        return seq[:k][::-1] + seq[k:]\n\n    # 12%：任意两城市交换\n    if op < 91:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    # 6%：相邻块交换 A + C + B + D\n    if op < 97:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n        return t[:a] + t[b:c] + t[a:b] + t[c:]\n\n    # 3%：双桥 A + D + C + B\n    if n < 5:\n        # n=4 时双桥退化为整圈反向，改用交换\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return t[:a] + t[c:] + t[b:c] + t[a:b]\n",
+    "number": 9,
+    "digest": "558272d5b55f85a481b6c19a8a8ac528a56797d02463a5a0b7c2d2cf7377b888",
+    "same_edges": 0.025,
+    "inherited": 0.8018216440422323,
+    "changed": 2.52,
+    "score": 30.9188323387829,
+    "feedback": {
+      "eil51": [
+        7.746478873239438,
+        2.230046948356801,
+        1.0023097044995666
+      ],
+      "kroA100": [
+        52.91326003195189,
+        16.802932055257983,
+        1.3023260899990419
+      ],
+      "pr107": [
+        46.9415163758662,
+        12.504796514908705,
+        1.2878997514999355
+      ],
+      "st70": [
+        16.074074074074073,
+        6.666666666666664,
+        1.1753250979991208
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    # 同一无向环的反向表示；用于识别没有实际变化的等价结果。\n    reverse_ref = tour[:1] + tour[:0:-1]\n    r = rng.random()\n\n    # 1) 环形 Or-opt：剪下一段，可翻转，再插入其他空隙。\n    if r < 0.62:\n        max_short = min(3, n - 2)\n        if max_short < 1:\n            return tour\n\n        if n >= 12 and rng.random() < 0.20:\n            upper = min(8, n // 4, n - 2)\n            if upper < 1:\n                upper = max_short\n            k = rng.randint(1, upper)\n        else:\n            k = rng.randint(1, max_short)\n\n        start = rng.randrange(n)\n        segment = tuple(tour[(start + t) % n] for t in range(k))\n        rest = tuple(tour[(start + k + t) % n] for t in range(n - k))\n\n        if k > 1 and rng.random() < 0.32:\n            segment = segment[::-1]\n\n        m = len(rest)\n        if m >= 2:\n            # 多数情况下插回原空隙附近，保留局部邻接；其余位置用于探索。\n            if rng.random() < 0.60:\n                shift = min(3, m - 1)\n                if rng.random() < 0.5:\n                    pos = rng.randint(1, shift)\n                else:\n                    pos = rng.randint(m - shift, m - 1)\n            else:\n                pos = rng.randrange(1, m)\n\n            raw = rest[:pos] + segment + rest[pos:]\n            idx = raw.index(tour[0])\n            cand = raw[idx:] + raw[:idx]\n\n            if cand != tour and cand != reverse_ref:\n                return cand\n\n        # 退化回退：交换前两个位置并旋回原起点。\n        arr = list(tour)\n        arr[0], arr[1] = arr[1], arr[0]\n        raw = tuple(arr)\n        idx = raw.index(tour[0])\n        return raw[idx:] + raw[:idx]\n\n    # 2) 交换两个城市。\n    if r < 0.86:\n        i, j = rng.sample(range(n), 2)\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        raw = tuple(arr)\n        idx = raw.index(tour[0])\n        cand = raw[idx:] + raw[:idx]\n\n        if cand != tour and cand != reverse_ref:\n            return cand\n\n        arr = list(tour)\n        arr[0], arr[1] = arr[1], arr[0]\n        raw = tuple(arr)\n        idx = raw.index(tour[0])\n        return raw[idx:] + raw[:idx]\n\n    # 3) 三段切分形成四个非空块，做双桥式或块换位重排。\n    p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n    a = tour[:p1]\n    b = tour[p1:p2]\n    c = tour[p2:p3]\n    d = tour[p3:]\n\n    w = rng.random()\n    if w < 0.55:\n        cand = a + c + b + d\n    elif w < 0.80:\n        cand = a + d + b + c\n    else:\n        cand = a + c + d + b\n\n    if cand != tour and cand != reverse_ref:\n        return cand\n\n    arr = list(tour)\n    arr[0], arr[1] = arr[1], arr[0]\n    raw = tuple(arr)\n    idx = raw.index(tour[0])\n    return raw[idx:] + raw[:idx]\n",
+    "number": 10,
+    "digest": "c6da068f53a1157d0d851831c960e62f54554c4035c03dc3fb3110b5633dd203",
+    "same_edges": 0.0,
+    "inherited": 0.7806346153846154,
+    "changed": 2.7625,
+    "score": 45.25162125888843,
+    "feedback": {
+      "eil51": [
+        9.741784037558688,
+        4.225352112676051,
+        0.9235171315003754
+      ],
+      "kroA100": [
+        71.23155718447515,
+        35.12122920778124,
+        1.5709246855003585
+      ],
+      "pr107": [
+        76.62573640611245,
+        42.189016545154956,
+        1.3245026220001819
+      ],
+      "st70": [
+        23.407407407407412,
+        14.000000000000004,
+        1.1231773210001847
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n\n    # n=2 或 n=3 时，在旋转/反向等价下没有有效的不同环结构。\n    if n < 4:\n        return tour\n\n    max_len = n - 2\n\n    # 94%：一次 2-opt 式连续片段反转。\n    if rng.random() < 0.94:\n        # 多数偏向短片段；少数允许覆盖全范围，提供较大跳跃。\n        if rng.random() < 0.80:\n            hi = min(max_len, 7)\n        else:\n            hi = max_len\n\n        if hi < 2:\n            return tour\n\n        length = rng.randint(2, hi)\n\n        # 对短片段再做一次偏向：取两次采样的较小值。\n        if hi > 2 and rng.random() < 0.50:\n            length2 = rng.randint(2, hi)\n            if length2 < length:\n                length = length2\n\n        # 长度为 1、n-1、n 要么无变化，要么整体反向等价，已排除。\n        start = rng.randrange(0, n - length + 1)\n        return (\n            tour[:start]\n            + tour[start:start + length][::-1]\n            + tour[start + length:]\n        )\n\n    # 6%：两个互不重叠的短片段分别反转，形成较温和的四断点扰动。\n    # 小规模时没有足够空间，直接退回单片段反转。\n    if n >= 7:\n        upper = min(5, n - 2)\n\n        for _ in range(8):\n            len1 = rng.randint(2, upper)\n            len2 = rng.randint(2, upper)\n\n            i = rng.randrange(0, n - len1 + 1)\n            j = rng.randrange(0, n - len2 + 1)\n\n            if i + len1 <= j or j + len2 <= i:\n                arr = list(tour)\n                arr[i:i + len1] = arr[i:i + len1][::-1]\n                arr[j:j + len2] = arr[j:j + len2][::-1]\n                return tuple(arr)\n\n    # 退化或未找到合法双反转时，退回一次合法片段反转。\n    length = rng.randint(2, max_len)\n    start = rng.randrange(0, n - length + 1)\n    return (\n        tour[:start]\n        + tour[start:start + length][::-1]\n        + tour[start + length:]\n    )\n",
+    "number": 11,
+    "digest": "554588758b33cddb7da9ddd1fba4dab095a2b40259c1eb324c59680ae8c69900",
+    "same_edges": 0.0,
+    "inherited": 0.8084174208144796,
+    "changed": 2.0725,
+    "score": 32.76020509908029,
+    "feedback": {
+      "eil51": [
+        9.976525821596237,
+        4.4600938967136,
+        0.9699247349999496
+      ],
+      "kroA100": [
+        40.88196598064091,
+        4.771638003947004,
+        1.654889918500885
+      ],
+      "pr107": [
+        68.10825452000994,
+        33.67153465905244,
+        1.6233967329990264
+      ],
+      "st70": [
+        12.074074074074082,
+        2.666666666666673,
+        1.4091006794997156
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 4:\n        return t\n\n    if n == 4:\n        i = rng.randrange(3)\n        return t[:i] + t[i:i + 2][::-1] + t[i + 2:]\n\n    r = rng.random()\n\n    # 62%：环形 Or-opt，剪下连续块后换空隙插入，可翻转该块。\n    if r < 0.62:\n        k = rng.randint(1, min(3, n - 2))\n\n        # 少量较长块；小规模更常使用，较大规模降低比例。\n        if n >= 12:\n            long_cap = min(8, n // 5, n - 2)\n            long_prob = 0.18 if n <= 80 else 0.09\n            if long_cap >= 4 and rng.random() < long_prob:\n                k = rng.randint(4, long_cap)\n\n        start = rng.randrange(n)\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n        m = len(rest)  # m == n-k >= 2\n\n        if k > 1 and rng.random() < 0.26:\n            segment = segment[::-1]\n\n        # 近位插入主要用于小规模精修；大规模更多使用全环插入。\n        near_prob = 0.45 if n <= 80 else 0.25\n        if rng.random() < near_prob:\n            span = min(4, m - 1)\n            if rng.random() < 0.5:\n                pos = rng.randint(1, span)\n            else:\n                pos = rng.randint(m - span, m - 1)\n        else:\n            pos = rng.randrange(1, m)\n\n        return rest[:pos] + segment + rest[pos:]\n\n    # 26%：非退化区间反转，主用短区间，偶尔用较长但仍小于 n-1 的区间。\n    if r < 0.88:\n        short_cap = min(6 if n <= 80 else 8, n - 2)\n\n        if rng.random() < 0.12:\n            length = rng.randint(2, n - 2)\n        else:\n            length = rng.randint(2, short_cap)\n\n        start = rng.randrange(n - length + 1)\n        return (\n            t[:start]\n            + t[start:start + length][::-1]\n            + t[start + length:]\n        )\n\n    # 9%：切为 A/B/C/D 四段并交换相邻块，提供四边强扰动。\n    if r < 0.97:\n        p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n        a = t[:p1]\n        b = t[p1:p2]\n        c = t[p2:p3]\n        d = t[p3:]\n\n        if rng.random() < 0.72:\n            return a + c + b + d\n        return a + d + c + b\n\n    # 3%：交换两个不同位置的城市。\n    i, j = rng.sample(range(n), 2)\n    arr = list(t)\n    arr[i], arr[j] = arr[j], arr[i]\n    return tuple(arr)\n",
+    "number": 12,
+    "digest": "bb7febe1b62b11de9565530141532f2b99d9ca709558f89d1620f0022a73919f",
+    "same_edges": 0.0,
+    "inherited": 0.7890139517345399,
+    "changed": 2.58,
+    "score": 28.294857984545622,
+    "feedback": {
+      "eil51": [
+        6.690140845070425,
+        1.1737089201877877,
+        1.1406872500001555
+      ],
+      "kroA100": [
+        46.0083638755756,
+        9.898035898881687,
+        1.3705553915006021
+      ],
+      "pr107": [
+        34.11055684716611,
+        -0.3261630137913869,
+        1.223441073999311
+      ],
+      "st70": [
+        26.370370370370367,
+        16.96296296296296,
+        1.351788769498853
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n <= 3:\n        return t\n\n    # n=4 时只有两个与当前圈不同的非等价圈。\n    if n == 4:\n        if rng.randrange(2) == 0:\n            return (t[0], t[2], t[1], t[3])\n        return (t[0], t[1], t[3], t[2])\n\n    r = rng.random()\n\n    # 60%：环形 2-opt；短区间优先，少量中长区间。\n    if r < 0.60:\n        half = n // 2\n        short_cap = min(half, 9 if n <= 80 else 11)\n\n        if half <= short_cap:\n            k = rng.randint(2, half)\n        else:\n            u = rng.random()\n            if u < 0.66:\n                k = rng.randint(2, short_cap)\n            elif u < 0.90:\n                k = rng.randint(short_cap + 1, half)\n            else:\n                low = max(short_cap + 1, (2 * half) // 3)\n                k = rng.randint(low, half)\n\n        start = rng.randrange(n)\n        end = start + k\n\n        # 反转包含首城的补段，保持 t[0] 位置稳定。\n        if start == 0:\n            return t[:k] + t[k:][::-1]\n\n        if end <= n:\n            return t[:start] + t[start:start + k][::-1] + t[start + k:]\n\n        e = end - n\n        return t[:e] + t[e:start][::-1] + t[start:]\n\n    # 30%：Or-opt，剪下连续块后插入其他空隙，可选翻转。\n    if r < 0.90:\n        max_k = min(3, n - 2)\n        u = rng.random()\n\n        if u < 0.58:\n            k = 1\n        elif u < 0.88:\n            k = 2 if max_k >= 2 else 1\n        elif u < 0.95:\n            k = 3 if max_k >= 3 else max_k\n        else:\n            long_cap = min(7, n - 2)\n            if long_cap >= 4:\n                k = rng.randint(4, long_cap)\n            else:\n                k = max_k\n\n        # 不剪取 t[0]，其余位置均匀选块；允许块位于末尾。\n        m = n - k\n        start = rng.randint(1, m)\n        block = t[start:start + k]\n        rest = t[:start] + t[start + k:]\n\n        # rest 中插入位置 p 表示插在 rest[p] 前。\n        # 原空隙为 start mod m，必须排除。\n        original = start % m\n\n        if rng.random() < 0.36:\n            span = min(4, m - 1)\n            delta = rng.randint(1, span)\n            if rng.random() < 0.5:\n                pos = (original + delta) % m\n            else:\n                pos = (original - delta) % m\n        else:\n            pos = rng.randrange(m - 1)\n            if pos >= original:\n                pos += 1\n\n        if k > 1 and rng.random() < 0.16:\n            block = block[::-1]\n\n        # pos=0 与 pos=m 是同一环形空隙；用 m 保持首城不变。\n        if pos == 0:\n            pos = m\n\n        return rest[:pos] + block + rest[pos:]\n\n    # 5%：三刀切块并交换相邻块，可选翻转其中一块。\n    if r < 0.95:\n        p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n        a = t[:p1]\n        b = t[p1:p2]\n        c = t[p2:p3]\n        d = t[p3:]\n\n        if len(b) > 1 and rng.random() < 0.30:\n            b = b[::-1]\n        if len(c) > 1 and rng.random() < 0.30:\n            c = c[::-1]\n\n        return a + c + b + d\n\n    # 3%：四边 double-bridge 强扰动。\n    if r < 0.98:\n        p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n        a = t[:p1]\n        b = t[p1:p2]\n        c = t[p2:p3]\n        d = t[p3:]\n        return a + d + c + b\n\n    # 2%：交换两个非首城位置。\n    i, j = rng.sample(range(1, n), 2)\n    arr = list(t)\n    arr[i], arr[j] = arr[j], arr[i]\n    return tuple(arr)\n",
+    "number": 13,
+    "digest": "35ab312930759827884db1b986c93be4bc1086cf7c930b8cb74f89c362fbe624",
+    "same_edges": 0.0,
+    "inherited": 0.8024803921568627,
+    "changed": 2.2375,
+    "score": 20.903340840939162,
+    "feedback": {
+      "eil51": [
+        2.699530516431925,
+        -2.816901408450712,
+        1.0403333700005533
+      ],
+      "kroA100": [
+        36.6929799830843,
+        0.5826520063903899,
+        1.5695787344993732
+      ],
+      "pr107": [
+        31.33196397535155,
+        -3.1047558856059467,
+        1.4207122275010988
+      ],
+      "st70": [
+        12.888888888888882,
+        3.481481481481474,
+        1.3465395535004063
+      ]
+    },
+    "validation": 8.787529681397166,
+    "sha256": "597fb2ad985636827203328a967cd26eef0b7000dcda796107f33fd308834e0e"
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    # 规范表示：固定城市 0 在首位，并统一环方向\n    def canonical(seq):\n        m = len(seq)\n        if m <= 1:\n            return seq\n        idx = seq.index(0)\n        r = seq[idx:] + seq[:idx]\n        if m >= 3 and r[1] > r[-1]:\n            r = (r[0],) + r[:0:-1]\n        return r\n\n    if n <= 3:\n        return canonical(t) if n == 3 else t\n\n    base = canonical(t)\n    op = rng.randrange(100)\n\n    # 58%：环上短块插入；块长 1 最常见，可随机反向块\n    if op < 58:\n        r = rng.randrange(100)\n        if r < 55:\n            k = 1\n        elif r < 85:\n            k = 2\n        else:\n            k = 3\n\n        if k > n - 2:\n            k = n - 2\n        if k < 1:\n            k = 1\n\n        start = rng.randrange(n)\n        seg = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        if k > 1 and rng.randrange(2) == 0:\n            seg = seg[::-1]\n\n        # 原空隙在 rest 的首尾之间，排除它\n        pos = rng.randrange(1, len(rest))\n        cand = rest[:pos] + seg + rest[pos:]\n\n    # 34%：环上 2-opt 反转，长度只取 2..n//2\n    elif op < 92:\n        maxk = n // 2\n        if maxk < 2:\n            cand = t\n        else:\n            k = rng.randint(2, maxk)\n            start = rng.randrange(n)\n            seg = tuple(t[(start + d) % n] for d in range(k))[::-1]\n            rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n            cand = seg + rest\n\n    # 8%：四断点双桥式重排；小 n 降级为 2-opt\n    else:\n        if n < 7:\n            start = rng.randrange(n)\n            seg = tuple(t[(start + d) % n] for d in range(2))[::-1]\n            rest = tuple(t[(start + 2 + d) % n] for d in range(n - 2))\n            cand = seg + rest\n        else:\n            a, b, c = sorted(rng.sample(range(1, n), 3))\n            # A + reverse(C) + B + D\n            cand = t[:a] + t[b:c][::-1] + t[a:b] + t[c:]\n\n    cand = canonical(tuple(cand))\n\n    if cand != base:\n        return cand\n\n    # 旋转/反向等价导致的退化：随机交换两个城市重试\n    for _ in range(3):\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        alt = canonical(tuple(arr))\n        if alt != base:\n            return alt\n\n    # 极小概率兜底\n    arr = list(base)\n    i = rng.randrange(1, n - 1)\n    arr[i], arr[i + 1] = arr[i + 1], arr[i]\n    return canonical(tuple(arr))\n",
+    "number": 14,
+    "digest": "ff40238a529364a2af03621a69a9c8bbbb468c98f7337ac09f54ebe1c31b3c5b",
+    "same_edges": 0.0,
+    "inherited": 0.7935761689291101,
+    "changed": 2.465,
+    "score": 26.983458168402787,
+    "feedback": {
+      "eil51": [
+        9.976525821596239,
+        4.460093896713602,
+        0.6970018335005079
+      ],
+      "kroA100": [
+        48.13927262475332,
+        12.028944648059408,
+        1.4167752660005135
+      ],
+      "pr107": [
+        36.41062681985419,
+        1.9739069588966913,
+        1.3004389545003505
+      ],
+      "st70": [
+        13.407407407407412,
+        4.0000000000000036,
+        0.8634979629996451
+      ]
+    },
+    "validation": 10.192978161737651
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    # 对称 TSP 中，n<=3 的任意排列都旋转/反向等价\n    if n <= 3:\n        return t\n\n    if n == 4:\n        arr = list(t)\n        i = rng.randrange(n - 1)\n        arr[i], arr[i + 1] = arr[i + 1], arr[i]\n        return tuple(arr)\n\n    op = rng.randrange(100)\n\n    # 61%：环形 Or-opt。剪下连续块，换空隙插入，可翻转该块。\n    if op < 61:\n        k = rng.randint(1, min(3, n - 2))\n\n        # 少量较长块；规模越大，使用概率越低。\n        if n >= 12:\n            long_cap = min(6, n // 4, n - 2)\n            long_prob = 0.16 if n <= 80 else 0.08\n            if long_cap >= 4 and rng.random() < long_prob:\n                k = rng.randint(4, long_cap)\n\n        start = rng.randrange(n)\n        seg = tuple(t[(start + d) % n] for d in range(k))\n        m = n - k\n        rest = tuple(t[(start + k + d) % n] for d in range(m))\n\n        # 块翻转改变两端连接方式，但不改变块内无向边。\n        flip_prob = 0.28 if n <= 64 else 0.20\n        if k > 1 and rng.random() < flip_prob:\n            seg = seg[::-1]\n\n        # 小规模更多近位插入，大规模更多全环插入。\n        near_prob = 0.45 if n <= 60 else (0.30 if n <= 85 else 0.20)\n        if rng.random() < near_prob:\n            span = min(4, m - 1)\n            if rng.random() < 0.5:\n                pos = rng.randint(1, span)\n            else:\n                pos = rng.randint(m - span, m - 1)\n        else:\n            pos = rng.randrange(1, m)\n\n        # m >= 2，pos 属于 1..m-1，排除原循环空隙。\n        res = rest[:pos] + seg + rest[pos:]\n\n    # 22%：2-opt 区间反转。主要用短区间，偶尔用中等长度。\n    elif op < 83:\n        long_p = 0.10 if n >= 20 else 0.0\n        if rng.random() < long_p:\n            cap = max(2, n // 2)\n            length = rng.randint(2, cap)\n        else:\n            cap = min(6 if n <= 80 else 7, n // 2)\n            if cap < 2:\n                cap = 2\n            length = rng.randint(2, cap)\n\n        # length <= n//2 < n-1，避免整圈反向等价退化。\n        start = rng.randrange(n - length + 1)\n        res = (\n            t[:start]\n            + t[start:start + length][::-1]\n            + t[start + length:]\n        )\n\n    # 12%：切成 A/B/C/D 四段，做非退化 3-opt 块重排。\n    elif op < 95:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n\n        if rng.random() < 0.72:\n            # A + C + B + D\n            res = t[:a] + t[b:c] + t[a:b] + t[c:]\n        else:\n            # A + D + C + B\n            res = t[:a] + t[c:] + t[b:c] + t[a:b]\n\n    # 5%：交换环上不相邻的两个城市，产生四边变化。\n    else:\n        i = rng.randrange(n)\n        d = rng.randint(2, n - 2)\n        j = (i + d) % n\n\n        arr = list(t)\n        arr[i], arr[j] = arr[j], arr[i]\n        res = tuple(arr)\n\n    # 旋转归一化：恢复原首城市，避免纯旋转噪声干扰位置型交叉。\n    anchor = t[0]\n    p = res.index(anchor)\n    if p:\n        res = res[p:] + res[:p]\n\n    return res\n",
+    "number": 15,
+    "digest": "10b1e85f4a04e0d81d54e6687a01db1104581f91fb549bc6bd7c780a851db831",
+    "same_edges": 0.0,
+    "inherited": 0.787248491704374,
+    "changed": 2.585,
+    "score": 33.58794533905364,
+    "feedback": {
+      "eil51": [
+        13.38028169014085,
+        7.863849765258212,
+        1.2149441154997476
+      ],
+      "kroA100": [
+        54.837421294991074,
+        18.727093318297165,
+        1.6131825540005593
+      ],
+      "pr107": [
+        46.65259688960115,
+        12.215877028643654,
+        1.6619269369994072
+      ],
+      "st70": [
+        19.481481481481477,
+        10.074074074074069,
+        1.287024921000011
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    # n <= 3 时不存在不同的对称 TSP 回路\n    if n < 4:\n        return t\n\n    # n == 4 时仅保留一定非退化的长度 2 反转\n    if n == 4:\n        s = rng.randrange(3)\n        return t[:s] + t[s:s + 2][::-1] + t[s + 2:]\n\n    op = rng.randrange(100)\n\n    # 54%：环形 2-opt 区间反转，排除长度 n-1 和 n\n    if op < 54:\n        max_len = n - 2\n        if max_len <= 2:\n            length = 2\n        else:\n            u = rng.random()\n            short_cap = min(7, max_len)\n\n            if u < 0.70:\n                length = rng.randint(2, short_cap)\n            elif u < 0.93:\n                upper = min(max(12, n // 4), max_len)\n                if upper >= 8:\n                    length = rng.randint(8, upper)\n                else:\n                    length = rng.randint(2, short_cap)\n            else:\n                low = max(8, n // 3)\n                high = min(max_len, n - low)\n                if low <= high:\n                    length = rng.randint(low, high)\n                else:\n                    length = rng.randint(2, max_len)\n\n        start = rng.randrange(n - length + 1)\n        return (\n            t[:start]\n            + t[start:start + length][::-1]\n            + t[start + length:]\n        )\n\n    # 30%：环形 Or-opt，可翻转所移动的连续块\n    if op < 84:\n        k = rng.randint(1, min(3, n - 2))\n\n        # 少量较长块\n        if n >= 12 and rng.random() < 0.14:\n            cap = min(8, n - 2)\n            if cap >= 4:\n                k = rng.randint(4, cap)\n\n        start = rng.randrange(n)\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n        m = len(rest)  # m = n - k >= 2\n\n        if k > 1 and rng.random() < 0.32:\n            segment = segment[::-1]\n\n        near_prob = 0.36 if n <= 80 else 0.24\n        if rng.random() < near_prob:\n            span = min(4, m - 1)\n            if rng.random() < 0.5:\n                pos = rng.randint(1, span)\n            else:\n                pos = rng.randint(m - span, m - 1)\n        else:\n            pos = rng.randrange(1, m)\n\n        return rest[:pos] + segment + rest[pos:]\n\n    # 10%：三切口块重排\n    if op < 94:\n        p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n        a = t[:p1]\n        b = t[p1:p2]\n        c = t[p2:p3]\n        d = t[p3:]\n\n        if rng.random() < 0.74:\n            return a + c + b + d\n        return a + d + c + b\n\n    # 4%：四切口非相邻块交换；小规模回退为城市交换\n    if op < 98:\n        if n < 8:\n            i, j = rng.sample(range(n), 2)\n            arr = list(t)\n            arr[i], arr[j] = arr[j], arr[i]\n            return tuple(arr)\n\n        p1, p2, p3, p4 = sorted(rng.sample(range(1, n), 4))\n\n        # A + D + C + B + E\n        return (\n            t[:p1]\n            + t[p3:p4]\n            + t[p2:p3]\n            + t[p1:p2]\n            + t[p4:]\n        )\n\n    # 2%：交换两个城市\n    i, j = rng.sample(range(n), 2)\n    arr = list(t)\n    arr[i], arr[j] = arr[j], arr[i]\n    return tuple(arr)\n",
+    "number": 16,
+    "digest": "75c777d45f88664b8f33b389ecf69117e4b8c68fc6ae1e30f294029428c5c25d",
+    "same_edges": 0.0,
+    "inherited": 0.7977209653092007,
+    "changed": 2.3375,
+    "score": 27.26950558904141,
+    "feedback": {
+      "eil51": [
+        8.21596244131455,
+        2.6995305164319134,
+        0.918972558499263
+      ],
+      "kroA100": [
+        48.02180246217461,
+        11.911474485480703,
+        1.1619055985001978
+      ],
+      "pr107": [
+        32.32173893415796,
+        -2.1149809267995323,
+        1.4698495835000358
+      ],
+      "st70": [
+        20.518518518518526,
+        11.111111111111118,
+        0.9034692434997851
+      ]
+    }
+  }
+]

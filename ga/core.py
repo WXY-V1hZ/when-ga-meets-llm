@@ -62,6 +62,7 @@ def run(
     generations: int = 9599,
     seed: int = 0,
     interval: int = 480,
+    checkpoints_only: bool = False,
 ) -> Iterator[Step[T]]:
     if interval < 1:
         raise ValueError("interval must be positive")
@@ -85,19 +86,21 @@ def run(
             last_improvement = generation
             improvements += 1
 
-        mean = fmean(scores)
-        variance = fmean((x - mean) ** 2 for x in scores)
-        state = State(
-            generation, generations - generation, best, mean,
-            problem.diversity(population), generation - last_improvement,
-            variance ** 0.5 / abs(mean) if mean else None, improvements,
-        )
+        # Intermediate statistics do not affect selection or controller decisions.
+        if not checkpoints_only or generation % interval == 0 or generation == generations:
+            mean = fmean(scores)
+            variance = fmean((x - mean) ** 2 for x in scores)
+            state = State(
+                generation, generations - generation, best, mean,
+                problem.diversity(population), generation - last_improvement,
+                variance ** 0.5 / abs(mean) if mean else None, improvements,
+            )
 
-        decision = None
-        if state.remaining and generation % interval == 0:
-            action = decision = controller(state)
-        yield Step(state, population[elite], decision)
-        if not state.remaining:
+            decision = None
+            if state.remaining and generation % interval == 0:
+                action = decision = controller(state)
+            yield Step(state, population[elite], decision)
+        if generation == generations:
             return
 
         children = [population[elite]]

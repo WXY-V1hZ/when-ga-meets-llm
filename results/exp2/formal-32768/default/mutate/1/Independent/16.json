@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用“短块搬运”（Or-opt 类型的随机 3-opt 扰动）。先把环状路线旋转到随机起点，使随机选取的长度为 1～3 的连续块位于开头；移除该块后，把块保持原方向插入剩余路径的某个内部间隙。它会改变最多三条无向边，不依赖城市编号或几何距离，也与基线的区间反转不同。整个过程只做一次随机选择，不进行邻域枚举或局部搜索。\n\n退化情况：`n < 4` 时，对称环路上不存在有意义的非等价变化，直接返回原路线；块长上限为 `n-2`，保证剩余路径至少有两个城市，从而存在内部插入间隙；插入位置排除剩余路径的两端，即排除原缺口，避免产生纯旋转/不变量；`n = 4` 时块长只能为 1 或 2，插入位置仍有效。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    max_k = min(3, n - 2)\n    k = rng.randrange(1, max_k + 1)\n    start = rng.randrange(n)\n\n    seq = tour[start:] + tour[:start]\n    block = seq[:k]\n    rest = seq[k:]\n\n    insert_at = rng.randrange(1, len(rest))\n    return rest[:insert_at] + block + rest[insert_at:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 4688,
+    "prompt_tokens": 311,
+    "total_tokens": 4999,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 4366,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 21.079398244000913,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

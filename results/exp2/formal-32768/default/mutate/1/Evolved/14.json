@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以短段 Or-opt 迁移为主，所有规模都限制段长和位置扰动，避免父本在 `n>80` 时高频大块换位破坏 OX 交叉保持的位置块；辅以受限 2-cut 翻转、城市交换，以及仅在较大规模低频触发的块换位。不使用城市编号几何或目标函数，仅使用路线顺序与 `rng`。\n\n退化情况：`n<=3` 直接返回；`n>=4` 时迁移段长裁剪到 `1..n-2`，并排除插回原缺口及与环形终点重复的缺口；翻转排除单点无操作和“补集仅一城”的整体反向等价；`n<12` 时低频块换位退化为交换；`n=4` 时交换避开会产生整体反向等价的对面位置。所有路径均保持为覆盖各城市一次的元组。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    op = rng.randrange(100)\n\n    # 1) 短连续段迁移，可选翻转；只改变少量邻接并控制位置扰动\n    if op < 55:\n        max_len = min(3, n - 2)\n        seg_len = rng.randrange(1, max_len + 1)\n\n        i = rng.randrange(1, n - seg_len)\n        seg = tour[i:i + seg_len]\n        rest = tour[:i] + tour[i + seg_len:]\n\n        m = len(rest)\n        # 在 rest 的环形缺口中排除原缺口 i；不选等价于 0 的末尾缺口\n        q = rng.randrange(m - 1)\n        k = q if q < i else q + 1\n\n        if seg_len > 1 and rng.randrange(4) == 0:\n            seg = seg[::-1]\n\n        return rest[:k] + seg + rest[k:]\n\n    # 2) 受限双切口翻转：保留段内邻接，排除长度 1 和补集长度 1 的无效情形\n    if op < 85:\n        a, b = sorted(rng.sample(range(1, n + 1), 2))\n\n        if b - a == 1:\n            if b < n:\n                b += 1\n            else:\n                a -= 1\n\n        if a == 1 and b == n:\n            b = n - 1\n\n        return tour[:a] + tour[a:b][::-1] + tour[b:]\n\n    # 3) 交换两个城市；n 很小或剩余概率用于较大规模的块换位\n    if op < 95 or n < 12:\n        i, j = rng.sample(range(n), 2)\n\n        # n=4 时交换对面位置等价于整体反向，改为交换相邻位置\n        if n == 4 and (i - j == 2 or j - i == 2):\n            j = (i + 1) % n\n\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    # 4) 低频块换位：仅用于较大规模，打破停滞而不频繁扰动\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 19933,
+    "prompt_tokens": 738,
+    "total_tokens": 20671,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 19174,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 512
+    },
+    "prompt_cache_hit_tokens": 512,
+    "prompt_cache_miss_tokens": 226
+  },
+  "seconds": 94.98578524100049,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    # 中小规模：短连续段迁移，可选翻转，破坏较小\n    if n <= 80:\n        max_len = min(3, n // 2)\n        seg_len = rng.randrange(1, max_len + 1)\n\n        # 避开首尾切口，减少纯旋转等价\n        i = rng.randrange(1, n - seg_len)\n        seg = tour[i:i + seg_len]\n        rest = tour[:i] + tour[i + seg_len:]\n\n        m = len(rest)\n        # 在 rest 的循环缺口中选择，并排除原缺口 i\n        q = rng.randrange(m - 1)\n        k = q if q < i else q + 1\n\n        if seg_len > 1 and rng.randrange(2):\n            seg = seg[::-1]\n\n        return rest[:k] + seg + rest[k:]\n\n    # 较大规模：交换两个非空连续块，改变更多邻接关系\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [11.032863849765251, 5.516431924882614, 1.094136153999898], \"kroA100\": [66.62202800488676, 30.51170002819285, 1.5268836114992155], \"pr107\": [54.24689072974742, 19.810170868789925, 1.8725108144999467], \"st70\": [22.296296296296305, 12.888888888888896, 1.469350239999585]}",
+  "parents": [
+    "cec149bee7d01bb2a0d4ef386ff21c90006e3e6e36f93f6a9b7b3eb08487a21e"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用环状路线上的 Or-opt 片段搬移。随机选取长度不超过 3 的连续片段，保持其内部方向不变，从剩余路线的另一个缺口插入；它最多改变三条边，与基线的整段翻转不同，适合在交叉后产生互补的局部重排。\n\n退化情况：`n < 4` 时直接返回原路线（小规模下循环序在旋转/反向等价下退化）；片段长度限制为 `n-2`，保证剩余至少两个城市且有非原缺口可选；原缺口与环上的首尾缺口等价，代码中只从 `1..m-1` 选择插入位置，避免直接还原。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    k = rng.randrange(1, min(3, n - 2) + 1)\n    start = rng.randrange(n)\n\n    block = tuple(tour[(start + i) % n] for i in range(k))\n    m = n - k\n    rest = tuple(tour[(start + k + i) % n] for i in range(m))\n\n    # rest[0] 是片段原后继；缺口 0（以及等价的缺口 m）就是原缺口。\n    # 选择 1..m-1 中的缺口，把片段按原方向搬移过去。\n    p = rng.randrange(1, m)\n    return rest[:p] + block + rest[p:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 7064,
+    "prompt_tokens": 311,
+    "total_tokens": 7375,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 6734,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 31.92216819299938,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

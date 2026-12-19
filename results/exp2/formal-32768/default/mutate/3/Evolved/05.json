@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：随机双桥（4-opt 片段重连）。在环上随机取四个切点把路线分成四段 \\(A,B,C,D\\)，按 \\(A+D+C+B\\) 重接，改变四条边而不反转段内顺序；随机旋转起点仅利用环路线旋转等价。退化：\\(n\\le3\\) 原样返回；\\(4\\le n<8\\) 改为随机交换两个不同城市，避免无法形成非空四段；\\(n\\ge8\\) 使用双桥。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    if n < 8:\n        i = rng.randrange(n)\n        j = rng.randrange(n - 1)\n        if j >= i:\n            j += 1\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    start = rng.randrange(n)\n    seq = tour[start:] + tour[:start]\n\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n\n    a = seq[:i]\n    b = seq[i:j]\n    c = seq[j:k]\n    d = seq[k:]\n\n    return a + d + c + b\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 4760,
+    "prompt_tokens": 649,
+    "total_tokens": 5409,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 4471,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 393
+  },
+  "seconds": 21.63088534400049,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    max_block = min(3, n - 2)\n    length = rng.randint(1, max_block)\n    start = rng.randrange(n - length + 1)\n    stop = start + length\n\n    block = tour[start:stop]\n    rest = tour[:start] + tour[stop:]\n    m = len(rest)\n\n    candidates = []\n    for p in range(m + 1):\n        if p == start:\n            continue\n        if start == 0 and p == m:\n            continue\n        if stop == n and p == 0:\n            continue\n        candidates.append(p)\n\n    if not candidates:\n        return tour\n\n    p = candidates[rng.randrange(len(candidates))]\n    return rest[:p] + block + rest[p:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.037558685446012, 3.5211267605633747, 0.8886635200005912], \"kroA100\": [57.245559627854526, 21.135231651160616, 1.3327604284995687], \"pr107\": [60.80965171658805, 26.372931855630554, 1.494074659499347], \"st70\": [24.074074074074083, 14.666666666666675, 1.3748675605002063]}",
+  "parents": [
+    "5f84aa76034441ffc710ebb7f2f6400f4c54c734ce4dba30260963bd284b943c"
+  ]
+}

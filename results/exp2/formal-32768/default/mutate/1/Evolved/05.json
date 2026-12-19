@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：先在路线内部取 4 个互异切点，将线性表示分成五个非空块 `A|B|C|D|E`，再重排为 `A|D|C|B|E`。每个块内部顺序保持不变，主要改变四处边界连接，属于无几何依赖的双桥式 4-opt 扰动；首元素仍固定在原位，避免仅产生循环旋转。该操作与基线的区间反转以及父本的短段搬移均不同。\n\n退化情况：`n<=3` 时所有无向环均等价，直接返回；`n==4` 无法取 4 个内部切点，特判交换中间两城；`n>=5` 时切点取自 `1..n-1` 且不重复，五块都非空，不会丢城或重复城。`n==5` 或某些块长度为 1 时，实际改变的边数会减少，极端情况下退化为短区间反转，但结果仍是合法排列。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tuple(tour)\n\n    if n == 4:\n        # 4 城时取另一个无向环，避免无效旋转\n        return (tour[0], tour[2], tour[1], tour[3])\n\n    # 内部切点保证 A,B,C,D,E 均非空，且不改变环绕 E-A 的边界\n    a, b, c, d = sorted(rng.sample(range(1, n), 4))\n\n    # A | B | C | D | E  ->  A | D | C | B | E\n    return (\n        tour[:a]\n        + tour[c:d]\n        + tour[b:c]\n        + tour[a:b]\n        + tour[d:]\n    )\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 19217,
+    "prompt_tokens": 660,
+    "total_tokens": 19877,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 18814,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 404
+  },
+  "seconds": 90.14704475100007,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tuple(tour)\n\n    seg_len = rng.randrange(1, min(3, n // 2) + 1)\n\n    # 只取内部连续段，避免跨越线性首尾造成纯旋转\n    i = rng.randrange(1, n - seg_len)\n    seg = tour[i:i + seg_len]\n    rest = tour[:i] + tour[i + seg_len:]\n\n    m = len(rest)\n    # rest 的循环缺口为 0..m-1；原缺口为 i，需排除\n    q = rng.randrange(m - 1)\n    k = q if q < i else q + 1\n\n    if seg_len > 1 and rng.randrange(2):\n        seg = seg[::-1]\n\n    return rest[:k] + seg + rest[k:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [11.032863849765251, 5.516431924882614, 0.801511873999516], \"kroA100\": [69.16643172634151, 33.056103749647605, 1.9175574529999722], \"pr107\": [62.84901699659166, 28.412297135634162, 1.8575439729993377], \"st70\": [22.296296296296305, 12.888888888888896, 1.4300996370002395]}",
+  "parents": [
+    "70f7e7f4eb31c9c1a0b54e7dc670e73d3aee2b96b23728c93fca3dd4306ffd26"
+  ]
+}

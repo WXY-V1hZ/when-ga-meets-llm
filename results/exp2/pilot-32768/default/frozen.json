@@ -1,0 +1,72 @@
+{
+  "crossover/1": {
+    "Independent": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    # 合并两条父代路线的无向闭环邻接表\n    adj = {c: [] for c in a}\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if v not in adj[u]:\n                adj[u].append(v)\n            if u not in adj[v]:\n                adj[v].append(u)\n\n    start = a[rng.randrange(n)]\n    child = [start]\n    used = {start}\n    current = start\n\n    while len(child) < n:\n        candidates = [v for v in adj[current] if v not in used]\n\n        # 当前城市没有可用的父代邻居时，直接跳到未访问城市\n        if not candidates:\n            candidates = [c for c in a if c not in used]\n\n        # 优先选择剩余未访问邻居最少的候选，减少后续被迫断路\n        scored = []\n        best_count = None\n        for v in candidates:\n            count = 0\n            for w in adj[v]:\n                if w not in used:\n                    count += 1\n            scored.append((count, v))\n            if best_count is None or count < best_count:\n                best_count = count\n\n        tied = [v for count, v in scored if count == best_count]\n        nxt = tied[rng.randrange(len(tied))]\n\n        child.append(nxt)\n        used.add(nxt)\n        current = nxt\n\n    return tuple(child)\n",
+      "number": 4,
+      "digest": "fc018c85461d3627bfa78911795982d5b1bab48d771c9b4aed7c7cbe4612990c",
+      "same_edges": 0.795,
+      "inherited": 0.9912488687782806,
+      "changed": 5.9225,
+      "score": 21.610420945913887,
+      "feedback": {
+        "eil51": [
+          5.164319248826288,
+          -0.35211267605634866,
+          2.2297168914992653
+        ],
+        "kroA100": [
+          31.517244619866545,
+          -4.593083356827364,
+          4.023208183500174
+        ],
+        "pr107": [
+          37.90826806311085,
+          3.4715482021533575,
+          4.274271587500152
+        ],
+        "st70": [
+          11.851851851851858,
+          2.44444444444445,
+          3.018285114500941
+        ]
+      },
+      "validation": 10.63775766358542,
+      "sha256": "8b254a94e0b8ccf19d73edea78f567532ac5d21d199b6f710feda10185cc5747"
+    },
+    "Evolved": {
+      "line": "crossover",
+      "source": "def crossover(a, b, rng):\n    n = len(a)\n    if n <= 3 or a == b:\n        return tuple(a)\n\n    # 对称 TSP：每条路线贡献无向边；共享边出现两次，形成软偏置\n    pool = []\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n            v = tour[(i + 1) % n]\n            if u < v:\n                pool.append((u, v))\n            else:\n                pool.append((v, u))\n\n    # 仅使用传入的 rng 打乱候选边\n    for i in range(len(pool) - 1, 0, -1):\n        j = rng.randrange(i + 1)\n        pool[i], pool[j] = pool[j], pool[i]\n\n    deg = [0] * n\n    nei = [[] for _ in range(n)]\n    parent = list(range(n))\n    size = [1] * n\n\n    # 贪心构造度数不超过 2 且无子环的线性森林\n    for u, v in pool:\n        if deg[u] >= 2 or deg[v] >= 2:\n            continue\n\n        ru = u\n        while parent[ru] != ru:\n            parent[ru] = parent[parent[ru]]\n            ru = parent[ru]\n\n        rv = v\n        while parent[rv] != rv:\n            parent[rv] = parent[parent[rv]]\n            rv = parent[rv]\n\n        if ru == rv:\n            continue\n\n        if size[ru] < size[rv]:\n            ru, rv = rv, ru\n        parent[rv] = ru\n        size[ru] += size[rv]\n\n        deg[u] += 1\n        deg[v] += 1\n        nei[u].append(v)\n        nei[v].append(u)\n\n    # 从端点或孤立点提取所有路径分量\n    used = [False] * n\n    comps = []\n\n    for s in range(n):\n        if used[s] or deg[s] > 1:\n            continue\n\n        path = []\n        cur = s\n        while cur != -1 and not used[cur]:\n            used[cur] = True\n            path.append(cur)\n\n            nxt = -1\n            for v in nei[cur]:\n                if not used[v]:\n                    nxt = v\n                    break\n            cur = nxt\n\n        comps.append(path)\n\n    # 保护分支：正常线性森林不会进入；若残留环则按路径拆开\n    for s in range(n):\n        if used[s]:\n            continue\n\n        path = []\n        cur = s\n        while cur != -1 and not used[cur]:\n            used[cur] = True\n            path.append(cur)\n\n            nxt = -1\n            for v in nei[cur]:\n                if not used[v]:\n                    nxt = v\n                    break\n            cur = nxt\n\n        comps.append(path)\n\n    # 随机排列分量，并随机选择每条路径的方向\n    for i in range(len(comps) - 1, 0, -1):\n        j = rng.randrange(i + 1)\n        comps[i], comps[j] = comps[j], comps[i]\n\n    child = []\n    for comp in comps:\n        if len(comp) > 1 and rng.randrange(2) == 0:\n            comp.reverse()\n        child.extend(comp)\n\n    return tuple(child)\n",
+      "number": 12,
+      "digest": "4ac83a71e7658e3d3d15b2068e46b642e05bf2e73d5c3bdf82735ce777c25547",
+      "same_edges": 0.8075,
+      "inherited": 0.9847903469079939,
+      "changed": 6.4,
+      "score": 16.515621514518873,
+      "feedback": {
+        "eil51": [
+          6.455399061032862,
+          0.9389671361502252,
+          2.3793824459999087
+        ],
+        "kroA100": [
+          24.863734611408695,
+          -11.246593365285214,
+          4.371839352500501
+        ],
+        "pr107": [
+          21.92853757081913,
+          -12.508182290138365,
+          4.607802899999115
+        ],
+        "st70": [
+          12.814814814814813,
+          3.4074074074074048,
+          3.117132104999655
+        ]
+      },
+      "validation": 8.813548273653971,
+      "sha256": "b8e94cb0e176e5730ee138296331fd766dfe70a68dea0d54a27e6a24b13fb216"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以 **Or-opt 块迁移**为主，随机切出长度不超过 3 的非环绕连续块，搬到另一个插入点，并可选择整体反向；它与基线的纯区间反转不同，通常会改变 2～3 条边。另以约 1/4 概率采用四切点双桥重排 `A+D+C+B+E` 作 4-opt 扰动。候选若与原路线在旋转/反向下等价则重试。\n\n退化情况：`n<=3` 时旋转反向意义下不存在不同环游，原样返回；`n<6` 或双桥切分使三个中段长度均为 1（会退化成 2-opt 反转）时不使用双桥；块迁移避开原位插入和等价旋转；多次重试失败后退化为交换位置 1、2（`n>=4` 时非平凡）。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    def equivalent(a, b):\n        ia = a.index(0)\n        ib = b.index(0)\n        ra = a[ia:] + a[:ia]\n        rb = b[ib:] + b[:ib]\n        return ra == rb or ra == (rb[0],) + rb[:0:-1]\n\n    # 约 1/4 概率：双桥 4-opt 扰动\n    if n >= 6 and rng.randrange(4) == 0:\n        for _ in range(4):\n            a, b, c, d = sorted(rng.sample(range(1, n), 4))\n            if b - a == 1 and c - b == 1 and d - c == 1:\n                continue\n            cand = (\n                tour[:a]\n                + tour[c:d]\n                + tour[b:c]\n                + tour[a:b]\n                + tour[d:]\n            )\n            if not equivalent(cand, tour):\n                return cand\n\n    # 主操作：短块迁移，可选块反向\n    max_len = min(3, n - 2)\n    for _ in range(8):\n        length = rng.randrange(1, max_len + 1)\n        start = rng.randrange(n - length + 1)\n        block = tour[start:start + length]\n        rem = tour[:start] + tour[start + length:]\n        k = rng.randrange(len(rem) + 1)\n\n        if k == start:\n            continue\n\n        if length > 1 and rng.randrange(2):\n            block = block[::-1]\n\n        cand = rem[:k] + block + rem[k:]\n        if not equivalent(cand, tour):\n            return cand\n\n    # 极端退化时的非平凡保底\n    return tour[:1] + (tour[2], tour[1]) + tour[3:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 13013,
+    "prompt_tokens": 311,
+    "total_tokens": 13324,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 12389,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 56.27153925899984,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

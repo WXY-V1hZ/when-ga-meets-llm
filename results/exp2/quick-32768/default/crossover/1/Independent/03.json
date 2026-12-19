@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用**双端边重组交叉**：对称 TSP 中旋转、反向等价，因此把路线看作无向哈密顿环，只利用父代中的邻接边。先合并双亲的无向邻接表，从并集度最小的城市出发；路径每次从当前路径两端扩展，优先选择“在剩余未访问邻接表中度最小”的父代邻接城市，并在并列时优先公共边；若两端都没有可用的父代邻接，则随机选一个未访问城市接到随机一端。全过程只保持一条简单路径，最后隐式闭合为环，因此不会产生子环且必为合法排列。\n\n退化情况：`n<=2` 直接返回 `a`；双亲边集相同（旋转或反向等价）时公共边覆盖整个环，重建出等价路线；父代邻接均不可用时使用随机端点连接保证继续扩展；最后一次扩展后剩余城市为零并由路线首尾闭合。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n\n    # 合并双亲的无向邻接边；每个城市最多有 4 个不同邻接城市\n    nbr = [[] for _ in range(n)]\n    edges_a = set()\n\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if v not in nbr[u]:\n            nbr[u].append(v)\n            nbr[v].append(u)\n        edges_a.add((u, v) if u < v else (v, u))\n\n    common = set()\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if v not in nbr[u]:\n            nbr[u].append(v)\n            nbr[v].append(u)\n        key = (u, v) if u < v else (v, u)\n        if key in edges_a:\n            common.add(key)\n\n    # 从并集度最小的城市开始，降低端点在扩展中被孤立的风险\n    min_deg = min(len(x) for x in nbr)\n    starts = [i for i in range(n) if len(nbr[i]) == min_deg]\n    start = rng.sample(starts, 1)[0]\n\n    visited = [False] * n\n    visited[start] = True\n\n    # remaining + pos 支持 O(1) 删除未访问城市\n    remaining = list(range(n))\n    pos = list(range(n))\n    idx = pos[start]\n    last = remaining.pop()\n    if idx < len(remaining):\n        remaining[idx] = last\n        pos[last] = idx\n\n    front_nodes = []\n    back_nodes = []\n    front = start\n    back = start\n\n    for _ in range(n - 1):\n        candidates = []\n\n        # 从当前路径的两端查找未访问的父代邻接城市\n        for side, end in ((0, front), (1, back)):\n            for v in nbr[end]:\n                if not visited[v]:\n                    residual_degree = 0\n                    for w in nbr[v]:\n                        if not visited[w]:\n                            residual_degree += 1\n\n                    key = (end, v) if end < v else (v, end)\n                    # 剩余度优先；并列时公共边优先\n                    rank = residual_degree * 2 + (0 if key in common else 1)\n                    candidates.append((rank, side, v))\n\n        if candidates:\n            best_rank = min(item[0] for item in candidates)\n            best = [(side, v)\n                    for rank, side, v in candidates\n                    if rank == best_rank]\n            side, nxt = rng.sample(best, 1)[0]\n        else:\n            # 父代边均不可用：随机连接到任一端的未访问城市\n            nxt = rng.sample(remaining, 1)[0]\n            side = rng.sample((0, 1), 1)[0]\n\n        visited[nxt] = True\n        idx = pos[nxt]\n        last = remaining.pop()\n        if idx < len(remaining):\n            remaining[idx] = last\n            pos[last] = idx\n\n        if side == 0:\n            front_nodes.append(nxt)\n            front = nxt\n        else:\n            back_nodes.append(nxt)\n            back = nxt\n\n    # front_nodes 按离开起点向外的顺序记录，需反向后放在起点前\n    return tuple(reversed(front_nodes)) + (start,) + tuple(back_nodes)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 19884,
+    "prompt_tokens": 310,
+    "total_tokens": 20194,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 18889,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 182
+  },
+  "seconds": 104.18658559700089,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，960代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

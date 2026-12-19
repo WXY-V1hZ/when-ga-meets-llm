@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以随机片段搬移（Or-opt 型）为主：从路线中取出长度 1~3 的连续片段，保持片段内部顺序不变，插入到剩余路线的另一个切口；它与基线的“片段反转”（2-opt）不同。对 \\(n\\ge 8\\) 以较小概率改用双桥交换（A|B|C|D → A|C|B|D），作为较强多样性扰动。退化情况：\\(n\\le 1\\) 原样返回；\\(n=2,3\\) 或候选切口为空时随机交换两个城市；小 \\(n\\) 自动缩短片段长度并跳过会恢复原环路的切口，输出始终是覆盖全部城市的排列。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 2:\n        return tour\n\n    # 极小规模：随机交换两个城市，仍保证是合法排列\n    if n < 4:\n        i, j = rng.sample(range(n), 2)\n        t = list(tour)\n        t[i], t[j] = t[j], t[i]\n        return tuple(t)\n\n    # 较小概率做双桥交换：A|B|C|D -> A|C|B|D\n    if n >= 8 and rng.random() < 0.25:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n        return tour[:a] + tour[b:c] + tour[a:b] + tour[c:]\n\n    # 随机片段搬移：保持片段内部顺序，改变其环上位置\n    k = rng.randint(1, min(3, n // 2))\n    s = rng.randrange(0, n - k + 1)\n    seg = tour[s:s + k]\n    rem = tour[:s] + tour[s + k:]\n    m = len(rem)\n\n    # 跳过恢复原路线的切口，以及端点片段循环等价的无变化切口\n    forbidden = {s}\n    if s == 0:\n        forbidden.add(m)\n    if s + k == n:\n        forbidden.add(0)\n\n    candidates = [p for p in range(m + 1) if p not in forbidden]\n    if not candidates:\n        i, j = rng.sample(range(n), 2)\n        t = list(tour)\n        t[i], t[j] = t[j], t[i]\n        return tuple(t)\n\n    p = rng.choice(candidates)\n    return rem[:p] + seg + rem[p:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 7283,
+    "prompt_tokens": 311,
+    "total_tokens": 7594,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 6727,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 29.673086685999806,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

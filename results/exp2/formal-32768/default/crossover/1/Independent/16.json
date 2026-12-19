@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "采用**无向边重组（Edge Recombination）**：对称 TSP 的目标长度只取决于环上相邻边，因此不继承固定位置片段，而是把双亲路线转换为无向邻接表。随机选起点后逐步扩展路径：优先从当前城市的父代可用邻居中选择“剩余可用邻居最少”的城市，以防其被孤立；若并列，优先双亲共有边，再随机选择。当前城市无父代可用邻居时，从剩余城市中选择剩余度数最小者作为断点。该过程始终形成一条无重复链，最后隐式闭合成环，不依赖城市编号的几何含义。\n\n退化情况：`n <= 3` 或双亲完全相同时直接返回 `a`；无共同边时共有边优先级自然失效；无可用父代邻接时使用最小剩余度兜底；所有并列均通过传入的 `rng` 采样决定。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 3 or a == b:\n        return a\n\n    # adj[x]: 双亲中 x 的无向邻居并集\n    # common[x]: 双亲共有的、与 x 相连的邻居\n    adj = [[] for _ in range(n)]\n    common = [[] for _ in range(n)]\n\n    for i in range(n):\n        x = a[i]\n        adj[x].append(a[i - 1])\n        adj[x].append(a[(i + 1) % n])\n\n    for i in range(n):\n        x = b[i]\n        left = b[i - 1]\n        right = b[(i + 1) % n]\n\n        if left in adj[x]:\n            common[x].append(left)\n        else:\n            adj[x].append(left)\n\n        if right in adj[x]:\n            common[x].append(right)\n        else:\n            adj[x].append(right)\n\n    # 每个城市当前的可用父代邻接数，最大为 4\n    deg = [len(adj[x]) for x in range(n)]\n    buckets = [set() for _ in range(5)]\n    for x in range(n):\n        buckets[deg[x]].add(x)\n\n    remaining = set(range(n))\n    start = rng.sample(range(n), 1)[0]\n    child = [start]\n\n    remaining.remove(start)\n    buckets[deg[start]].remove(start)\n    for y in adj[start]:\n        if y in remaining:\n            old = deg[y]\n            buckets[old].remove(y)\n            deg[y] = old - 1\n            buckets[old - 1].add(y)\n\n    cur = start\n\n    while remaining:\n        best_rank = None\n        best = []\n\n        for x in adj[cur]:\n            if x in remaining:\n                # 先比较剩余可用邻接数，再比较是否为双亲共有边\n                common_flag = 0 if x in common[cur] else 1\n                rank = deg[x] * 2 + common_flag\n\n                if best_rank is None or rank < best_rank:\n                    best_rank = rank\n                    best = [x]\n                elif rank == best_rank:\n                    best.append(x)\n\n        if best:\n            nxt = rng.sample(best, 1)[0]\n        else:\n            d = 0\n            while d < len(buckets) and not buckets[d]:\n                d += 1\n\n            if d == len(buckets):\n                nxt = rng.sample(list(remaining), 1)[0]\n            else:\n                nxt = rng.sample(list(buckets[d]), 1)[0]\n\n        child.append(nxt)\n\n        remaining.remove(nxt)\n        buckets[deg[nxt]].remove(nxt)\n\n        for y in adj[nxt]:\n            if y in remaining:\n                old = deg[y]\n                buckets[old].remove(y)\n                deg[y] = old - 1\n                buckets[old - 1].add(y)\n\n        cur = nxt\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 14403,
+    "prompt_tokens": 311,
+    "total_tokens": 14714,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 13545,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 67.1271012140005,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

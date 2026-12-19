@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：用“Or-opt 块搬移”替代基线的随机段反转；当路线较长时，以一定概率改用双桥四段重排以增强多样性。块搬移随机取长度 1–3 的连续块，删除后插入随机位置，长度大于 1 时再以 1/2 概率反转该块。只依赖路线中的相对位置，不使用城市编号或距离，也不做适应度评估或局部搜索。\n\n退化情况：`n<=2` 原样返回；双桥仅在 `n>=8` 时启用，避免分段过短或退化；`n<4` 时块长上限自动缩小；若随机插入位置等于原位置，则顺移一个位置以避免空变异；长度为 1 的块跳过反转。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 2:\n        return tuple(tour)\n\n    # 较长路线：约 35% 使用双桥式四段重排 A B C D -> A C B D\n    if n >= 8 and rng.randrange(100) < 35:\n        i, j, k = sorted(rng.sample(range(1, n), 3))\n        a = tour[:i]\n        b = tour[i:j]\n        c = tour[j:k]\n        d = tour[k:]\n        return a + c + b + d\n\n    # 其余情况：Or-opt 连续块搬移，可选择反转被搬移块\n    max_len = min(3, n - 1)\n    length = rng.randrange(1, max_len + 1)\n    start = rng.randrange(0, n - length + 1)\n\n    segment = tour[start:start + length]\n    rest = tour[:start] + tour[start + length:]\n\n    pos = rng.randrange(0, len(rest) + 1)\n    if pos == start:\n        pos = (pos + 1) % (len(rest) + 1)\n\n    if length > 1 and rng.randrange(2) == 0:\n        segment = segment[::-1]\n\n    return rest[:pos] + segment + rest[pos:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 6174,
+    "prompt_tokens": 311,
+    "total_tokens": 6485,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 5693,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 0
+    },
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 311
+  },
+  "seconds": 27.913757552001698,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

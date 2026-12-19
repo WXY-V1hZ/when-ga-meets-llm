@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：把两个父代路线都看成无向哈密顿环，分别取每个城市的两个环上邻居并求并集；共同边单独标记。子代随机选起点，从当前城市优先走未访问的共同边，否则走任一父代边；有多个候选时，选“剩余可用父代邻居数”最少的城市，平局用 rng 随机决定，以减少孤立点。若当前城市已无未访问父代邻居，则从剩余城市中随机重新接入。该算子只依赖无向邻接关系，旋转和反向不影响结果。\n\n退化情况：`n <= 3` 时所有环在旋转/反向下等价，直接返回 `a`；两父代无共同边时只按并集边和最小剩余度选择；当前城市无可用父代邻居时随机跳到剩余城市；两父代相同则倾向重建其共同边，但仍保证覆盖每个城市恰好一次。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 3:\n        return tuple(a)\n\n    p1 = [set() for _ in range(n)]\n    p2 = [set() for _ in range(n)]\n\n    for i in range(n):\n        x = a[i]\n        y = a[(i + 1) % n]\n        p1[x].add(y)\n        p1[y].add(x)\n\n        u = b[i]\n        v = b[(i + 1) % n]\n        p2[u].add(v)\n        p2[v].add(u)\n\n    adj = [p1[i] | p2[i] for i in range(n)]\n    common = [p1[i] & p2[i] for i in range(n)]\n\n    visited = [False] * n\n    remaining = list(range(n))\n    pos = list(range(n))\n\n    start = rng.randrange(n)\n    idx = pos[start]\n    last = remaining.pop()\n    if idx < len(remaining):\n        remaining[idx] = last\n        pos[last] = idx\n    pos[start] = -1\n    visited[start] = True\n\n    child = [start]\n    cur = start\n\n    while remaining:\n        cand = [x for x in adj[cur] if not visited[x]]\n\n        if cand:\n            cc = [x for x in cand if x in common[cur]]\n            pool = cc if cc else cand\n\n            best = []\n            best_deg = n + 1\n\n            for x in pool:\n                deg = 0\n                for y in adj[x]:\n                    if not visited[y]:\n                        deg += 1\n\n                if deg < best_deg:\n                    best_deg = deg\n                    best = [x]\n                elif deg == best_deg:\n                    best.append(x)\n\n            nxt = best[rng.randrange(len(best))]\n        else:\n            nxt = remaining[rng.randrange(len(remaining))]\n\n        idx = pos[nxt]\n        last = remaining.pop()\n        if idx < len(remaining):\n            remaining[idx] = last\n            pos[last] = idx\n        pos[nxt] = -1\n        visited[nxt] = True\n\n        child.append(nxt)\n        cur = nxt\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 6265,
+    "prompt_tokens": 311,
+    "total_tokens": 6576,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 5573,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 27.807178524999472,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

@@ -1,0 +1,517 @@
+[
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    for _ in range(8):\n        i = rng.randrange(n)\n        j = rng.randrange(n)\n\n        # j == i 时插回原位置；首尾跨越时与原路线旋转等价。\n        if j == i:\n            continue\n        if (i == 0 and j == n - 1) or (i == n - 1 and j == 0):\n            continue\n\n        rest = tour[:i] + tour[i + 1:]\n        return rest[:j] + (tour[i],) + rest[j:]\n\n    # 确定性兜底：把下标 1 的城市移到最前面，n >= 4 时为非平凡重定位。\n    rest = tour[:1] + tour[2:]\n    return (tour[1],) + rest\n",
+    "number": 1,
+    "digest": "2b9eccc6003f7aea42f38f0c9e58803a59f9d77a315bceb854021a2fdafd69f8",
+    "same_edges": 0.0,
+    "inherited": 0.7866911764705883,
+    "changed": 2.67,
+    "score": 53.39444767319924,
+    "feedback": {
+      "eil51": [
+        10.680751173708924,
+        5.164319248826287,
+        0.8880235849992459
+      ],
+      "kroA100": [
+        64.83883093694202,
+        28.728502960248107,
+        1.569873222500064
+      ],
+      "pr107": [
+        115.76191228584972,
+        81.32519242489222,
+        1.339069667500553
+      ],
+      "st70": [
+        22.29629629629629,
+        12.888888888888882,
+        1.290995584000484
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n",
+    "number": 2,
+    "digest": "fcca827eea803b1ad1507c46f3d88ae4310e7f175f835844e44f0844d95c6ccd",
+    "same_edges": 0.0,
+    "inherited": 0.7812941176470588,
+    "changed": 2.73,
+    "score": 42.84685931328817,
+    "feedback": {
+      "eil51": [
+        16.666666666666675,
+        11.150234741784038,
+        1.1713918450004712
+      ],
+      "kroA100": [
+        66.62202800488676,
+        30.51170002819285,
+        1.1749400900007458
+      ],
+      "pr107": [
+        54.24689072974742,
+        19.810170868789925,
+        1.499917077500868
+      ],
+      "st70": [
+        33.85185185185185,
+        24.44444444444444,
+        1.3175016175000565
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tuple(tour)\n\n    seg_len = rng.randrange(1, min(3, n // 2) + 1)\n\n    # 只取内部连续段，避免跨越线性首尾造成纯旋转\n    i = rng.randrange(1, n - seg_len)\n    seg = tour[i:i + seg_len]\n    rest = tour[:i] + tour[i + seg_len:]\n\n    m = len(rest)\n    # rest 的循环缺口为 0..m-1；原缺口为 i，需排除\n    q = rng.randrange(m - 1)\n    k = q if q < i else q + 1\n\n    if seg_len > 1 and rng.randrange(2):\n        seg = seg[::-1]\n\n    return rest[:k] + seg + rest[k:]\n",
+    "number": 3,
+    "digest": "70f7e7f4eb31c9c1a0b54e7dc670e73d3aee2b96b23728c93fca3dd4306ffd26",
+    "same_edges": 0.0525,
+    "inherited": 0.8102786576168929,
+    "changed": 2.585,
+    "score": 41.33615221724868,
+    "feedback": {
+      "eil51": [
+        11.032863849765251,
+        5.516431924882614,
+        0.801511873999516
+      ],
+      "kroA100": [
+        69.16643172634151,
+        33.056103749647605,
+        1.9175574529999722
+      ],
+      "pr107": [
+        62.84901699659166,
+        28.412297135634162,
+        1.8575439729993377
+      ],
+      "st70": [
+        22.296296296296305,
+        12.888888888888896,
+        1.4300996370002395
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return tour[:a] + tour[b:c] + tour[a:b] + tour[c:]\n",
+    "number": 4,
+    "digest": "a692e5e492726dcd1ba944d6af5e1478d1d8a5a2577e9658ae07c5af23c5fe16",
+    "same_edges": 0.0,
+    "inherited": 0.7812941176470588,
+    "changed": 2.73,
+    "score": 42.84685931328817,
+    "feedback": {
+      "eil51": [
+        16.666666666666675,
+        11.150234741784038,
+        1.0040364455007875
+      ],
+      "kroA100": [
+        66.62202800488676,
+        30.51170002819285,
+        1.227522312000474
+      ],
+      "pr107": [
+        54.24689072974742,
+        19.810170868789925,
+        1.4531047400005264
+      ],
+      "st70": [
+        33.85185185185185,
+        24.44444444444444,
+        1.393630660000781
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    max_len = min(3, n - 2)\n    k = rng.randint(1, max_len)\n    start = rng.randint(0, n - k)\n\n    block = tour[start:start + k]\n    rest = tour[:start] + tour[start + k:]\n    m = len(rest)\n\n    candidates = []\n    for p in range(m + 1):\n        if p == start:\n            continue\n        if start == 0 and p == m:\n            continue\n        if start == m and p == 0:\n            continue\n        candidates.append(p)\n\n    if not candidates:\n        return tour\n\n    p = candidates[rng.randrange(len(candidates))]\n    return rest[:p] + block + rest[p:]\n",
+    "number": 5,
+    "digest": "70385d43c853940cb340ee07a769411529ed48d2c4c7b5476b13261cb5b213ba",
+    "same_edges": 0.0,
+    "inherited": 0.7813431372549019,
+    "changed": 2.7275,
+    "score": 37.791711025990665,
+    "feedback": {
+      "eil51": [
+        9.037558685446012,
+        3.5211267605633747,
+        0.8081703745001505
+      ],
+      "kroA100": [
+        57.245559627854526,
+        21.135231651160616,
+        1.4574981569994634
+      ],
+      "pr107": [
+        60.80965171658805,
+        26.372931855630554,
+        1.3813050979988475
+      ],
+      "st70": [
+        24.074074074074083,
+        14.666666666666675,
+        1.2515364595001301
+      ]
+    },
+    "validation": 20.33898883688214
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tuple(tour)\n\n    i, j, k = sorted(rng.sample(range(1, n), 3))\n    # A = tour[:i], B = tour[i:j], C = tour[j:k], D = tour[k:]\n    # 返回 A + C + B + D\n    return tour[:i] + tour[j:k] + tour[i:j] + tour[k:]\n",
+    "number": 6,
+    "digest": "f3ee1c6c78a178381c643a009912e38452b59e2f7b4e9f8b63512ed0e0a8fc0c",
+    "same_edges": 0.0,
+    "inherited": 0.7812941176470588,
+    "changed": 2.73,
+    "score": 42.84685931328817,
+    "feedback": {
+      "eil51": [
+        16.666666666666675,
+        11.150234741784038,
+        1.0672931270000845
+      ],
+      "kroA100": [
+        66.62202800488676,
+        30.51170002819285,
+        1.6445091810010126
+      ],
+      "pr107": [
+        54.24689072974742,
+        19.810170868789925,
+        1.6183102330005568
+      ],
+      "st70": [
+        33.85185185185185,
+        24.44444444444444,
+        1.3689852229999815
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 3:\n        return tour\n\n    max_k = min(3, n - 2)\n    k = rng.randint(1, max_k)\n    rest_len = n - k\n\n    start = rng.randrange(rest_len + 1)\n    segment = tour[start:start + k]\n    rest = tour[:start] + tour[start + k:]\n\n    if k > 1 and rng.random() < 0.5:\n        segment = segment[::-1]\n\n    # 剩余环路共有 rest_len 个可插入间隙。\n    # 原切口对应 start % rest_len，排除它以避免原样放回。\n    cut_gap = start % rest_len\n    choice = rng.randrange(rest_len - 1)\n    pos = choice if choice < cut_gap else choice + 1\n\n    return rest[:pos] + segment + rest[pos:]\n",
+    "number": 7,
+    "digest": "eb11d9c0b1a4d0115d7577ccad528900e5c17e28b2834ebc372a30740a9a023c",
+    "same_edges": 0.0575,
+    "inherited": 0.8119113876319759,
+    "changed": 2.59,
+    "score": 39.202406780882995,
+    "feedback": {
+      "eil51": [
+        12.558685446009388,
+        7.042253521126751,
+        1.2393820424995283
+      ],
+      "kroA100": [
+        65.05027722958368,
+        28.939949252889775,
+        1.8289826019999964
+      ],
+      "pr107": [
+        58.45992370719816,
+        24.023203846240662,
+        1.8748750475015186
+      ],
+      "st70": [
+        20.740740740740748,
+        11.33333333333334,
+        1.0313644560001194
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n <= 2:\n        return tour\n\n    # 小 n 时限制块长，避免整条路线被搬移成纯旋转/反向\n    limit = min(3, n - 2)\n    k = 1 + rng.randrange(limit)\n\n    start = rng.randrange(n - k + 1)\n    block = tour[start:start + k]\n    rest = tour[:start] + tour[start + k:]\n    m = len(rest)  # m >= 2\n\n    # 在 rest 的 m+1 个间隙中选择，但排除恢复原位的 start\n    r = rng.randrange(m)\n    pos = r if r < start else r + 1\n\n    # 随机决定搬移后的块是否反向；k=1 时反向无意义\n    if k > 1 and rng.randrange(2):\n        block = block[::-1]\n\n    return rest[:pos] + block + rest[pos:]\n",
+    "number": 8,
+    "digest": "0c88e99916dd1627809940124592a9ab9f7e6c8a6bf8f83771787fa261fa08fb",
+    "same_edges": 0.105,
+    "inherited": 0.8345392156862745,
+    "changed": 2.4725,
+    "score": 40.838151728215166,
+    "feedback": {
+      "eil51": [
+        10.446009389671362,
+        4.929577464788725,
+        1.2487841355005003
+      ],
+      "kroA100": [
+        61.55906399774458,
+        25.44873602105067,
+        1.5445222709995505
+      ],
+      "pr107": [
+        71.79197796988916,
+        37.355258108931665,
+        1.328470938999999
+      ],
+      "st70": [
+        19.555555555555557,
+        10.148148148148149,
+        1.3088147975004176
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 3:\n        return tour\n\n    i = rng.randrange(n)\n    city = tour[i]\n    rest = tour[:i] + tour[i + 1:]\n\n    # 删除后 rest 长度为 n-1，共有 n 个插入槽位；\n    # 排除原插入位置 i，避免原样返回。\n    j = rng.randrange(n - 1)\n    if j >= i:\n        j += 1\n\n    return rest[:j] + (city,) + rest[j:]\n",
+    "number": 9,
+    "digest": "298139c021c50364e764ebc8696d9b2cfb2cb5e03e90df2731f08cfa3e0b2432",
+    "same_edges": 0.0375,
+    "inherited": 0.8027401960784313,
+    "changed": 2.5975,
+    "score": 46.55324289842067,
+    "feedback": {
+      "eil51": [
+        18.896713615023476,
+        13.380281690140839,
+        1.0685879149996254
+      ],
+      "kroA100": [
+        70.06625317169437,
+        33.95592519500046,
+        1.5568372129991985
+      ],
+      "pr107": [
+        69.99074554770557,
+        35.554025686748076,
+        1.3636990559998594
+      ],
+      "st70": [
+        27.25925925925925,
+        17.85185185185184,
+        1.250359818499419
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    # 双桥：A + D + C + B，较大的四边重排\n    if n >= 8 and rng.random() < 0.25:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n        return tour[:a] + tour[c:] + tour[b:c] + tour[a:b]\n\n    # 保持方向的连续短块搬移\n    max_len = n // 3\n    if max_len < 1:\n        max_len = 1\n    if max_len > n - 2:\n        max_len = n - 2\n\n    length = rng.randrange(1, max_len + 1)\n    start = rng.randrange(0, n - length + 1)\n\n    rest = tour[:start] + tour[start + length:]\n    pos = rng.randrange(0, len(rest) + 1)\n\n    # 避免插回原位\n    if pos == start:\n        pos = (pos + 1) % (len(rest) + 1)\n\n    # 避免首块搬到末尾、末块搬到开头造成旋转等价空操作\n    if start == 0 and pos == len(rest):\n        pos = (pos - 1) % (len(rest) + 1)\n    elif start == n - length and pos == 0:\n        pos = (pos + 1) % (len(rest) + 1)\n\n    segment = tour[start:start + length]\n    return rest[:pos] + segment + rest[pos:]\n",
+    "number": 10,
+    "digest": "1f5b0dcb29bdfe4358fc7f39c1ef18c03667995134616f6d023ef341ff5fd19e",
+    "same_edges": 0.0,
+    "inherited": 0.7753638763197587,
+    "changed": 2.9125,
+    "score": 47.502043476819864,
+    "feedback": {
+      "eil51": [
+        20.892018779342724,
+        15.375586854460087,
+        1.2777806884996608
+      ],
+      "kroA100": [
+        76.37675030542242,
+        40.26642232872851,
+        1.4042118760007725
+      ],
+      "pr107": [
+        61.70236778547727,
+        27.265647924519776,
+        1.7601253220000217
+      ],
+      "st70": [
+        31.03703703703703,
+        21.629629629629623,
+        1.2854438734993892
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 3:\n        return tour\n\n    # Occasional double-bridge 4-opt perturbation:\n    # A B C D -> A D C B\n    if n >= 8 and rng.randrange(20) == 0:\n        p, q, r = sorted(rng.sample(range(1, n), 3))\n        return tour[:p] + tour[r:] + tour[q:r] + tour[p:q]\n\n    # Single-city relocation: remove one city and insert it into another gap.\n    i = rng.randrange(n)\n    j = rng.randrange(n - 1)\n    if j >= i:\n        j += 1\n\n    # Avoid rotation-equivalent boundary moves.\n    if i == 0 and j == n - 1:\n        j = 1\n    elif i == n - 1 and j == 0:\n        j = n - 2\n\n    city = tour[i]\n    rest = tour[:i] + tour[i + 1:]\n    return rest[:j] + (city,) + rest[j:]\n",
+    "number": 11,
+    "digest": "6fd8379054a122b91d432fb582cc3d9872105e415b3c4ad39c6500c7c028d8db",
+    "same_edges": 0.0,
+    "inherited": 0.7873729260935143,
+    "changed": 2.6675,
+    "score": 55.14645426802855,
+    "feedback": {
+      "eil51": [
+        13.145539906103277,
+        7.62910798122064,
+        1.0100436715001706
+      ],
+      "kroA100": [
+        83.34977915609436,
+        47.23945117940045,
+        1.6421401524994508
+      ],
+      "pr107": [
+        91.4238313432499,
+        56.987111482292406,
+        1.9071228245002203
+      ],
+      "st70": [
+        32.66666666666667,
+        23.259259259259263,
+        1.227527650000411
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n\n    if n < 4:\n        return tour\n\n    if n == 4:\n        return (tour[0], tour[2], tour[1], tour[3])\n\n    c1, c2, c3 = sorted(rng.sample(range(1, n), 3))\n\n    # A = tour[:c1]\n    # B = tour[c1:c2]\n    # C = tour[c2:c3]\n    # D = tour[c3:]\n    # 双桥重排：A + D + C + B\n    return tour[:c1] + tour[c3:] + tour[c2:c3] + tour[c1:c2]\n",
+    "number": 12,
+    "digest": "b5f2ca63a13b4a17a1bd6c1877e0756bad4afbc2516aac291f0419c00e2cf9af",
+    "same_edges": 0.0,
+    "inherited": 0.7562680995475113,
+    "changed": 3.41,
+    "score": 57.21099644917254,
+    "feedback": {
+      "eil51": [
+        22.300469483568076,
+        16.78403755868544,
+        1.1222190610005782
+      ],
+      "kroA100": [
+        86.18315947749271,
+        50.0728315007988,
+        1.9958023614999547
+      ],
+      "pr107": [
+        80.5825790578516,
+        46.14585919689411,
+        2.03731941299975
+      ],
+      "st70": [
+        39.77777777777778,
+        30.37037037037037,
+        1.4437670904999322
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return tour[:a] + tour[b:c] + tour[a:b] + tour[c:]\n",
+    "number": 13,
+    "digest": "a692e5e492726dcd1ba944d6af5e1478d1d8a5a2577e9658ae07c5af23c5fe16",
+    "same_edges": 0.0,
+    "inherited": 0.7812941176470588,
+    "changed": 2.73,
+    "score": 42.84685931328817,
+    "feedback": {
+      "eil51": [
+        16.666666666666675,
+        11.150234741784038,
+        1.0040364455007875
+      ],
+      "kroA100": [
+        66.62202800488676,
+        30.51170002819285,
+        1.227522312000474
+      ],
+      "pr107": [
+        54.24689072974742,
+        19.810170868789925,
+        1.4531047400005264
+      ],
+      "st70": [
+        33.85185185185185,
+        24.44444444444444,
+        1.393630660000781
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n\n    if n <= 3:\n        return tour\n\n    if n == 4:\n        i = rng.randrange(n - 1)\n        return tour[:i] + (tour[i + 1], tour[i]) + tour[i + 2:]\n\n    c1, c2, c3 = sorted(rng.sample(range(1, n), 3))\n\n    # A = tour[:c1], B = tour[c1:c2],\n    # C = tour[c2:c3], D = tour[c3:]\n    # 双桥重组：A + D + C + B\n    return tour[:c1] + tour[c3:] + tour[c2:c3] + tour[c1:c2]\n",
+    "number": 14,
+    "digest": "8c33bc7de08400baf788dd209d6eebed90ea4ba05959c62750817e429eaa71f5",
+    "same_edges": 0.0,
+    "inherited": 0.7562680995475113,
+    "changed": 3.41,
+    "score": 57.21099644917254,
+    "feedback": {
+      "eil51": [
+        22.300469483568076,
+        16.78403755868544,
+        1.0225543610004024
+      ],
+      "kroA100": [
+        86.18315947749271,
+        50.0728315007988,
+        1.7840374074994543
+      ],
+      "pr107": [
+        80.5825790578516,
+        46.14585919689411,
+        1.6533846239999548
+      ],
+      "st70": [
+        39.77777777777778,
+        30.37037037037037,
+        1.270539533500596
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    # 选一段严格位于内部的连续块，保证前后缀均非空\n    start = rng.randrange(1, n - 1)          # 1 .. n-2\n    max_len = n - start - 1                  # 至少给后缀留一个城市\n    length = rng.randrange(1, max_len + 1)   # 1 .. max_len\n    stop = start + length\n\n    segment = tour[start:stop]\n    rest = tour[:start] + tour[stop:]\n    m = len(rest)\n\n    # rest 的插入位置为 0..m，排除原位置 start\n    k = rng.randrange(m)                     # 0 .. m-1\n    if k >= start:\n        k += 1\n\n    return rest[:k] + segment + rest[k:]\n",
+    "number": 15,
+    "digest": "ebab7dbd7f7da5e19726b58e6d3d8098c335949769e8353edb7dd0d3f1d6dece",
+    "same_edges": 0.0,
+    "inherited": 0.7825248868778281,
+    "changed": 2.72,
+    "score": 42.649893285439646,
+    "feedback": {
+      "eil51": [
+        16.666666666666664,
+        11.150234741784027,
+        1.2141405399997893
+      ],
+      "kroA100": [
+        70.15083168875105,
+        34.040503712057145,
+        1.495170344500366
+      ],
+      "pr107": [
+        52.59688960115568,
+        18.160169740198185,
+        1.4160715594998692
+      ],
+      "st70": [
+        31.185185185185183,
+        21.777777777777775,
+        1.5067633124999702
+      ]
+    }
+  },
+  {
+    "line": "mutate",
+    "source": "def mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    max_k = min(3, n - 2)\n    k = rng.randrange(1, max_k + 1)\n    start = rng.randrange(n)\n\n    seq = tour[start:] + tour[:start]\n    block = seq[:k]\n    rest = seq[k:]\n\n    insert_at = rng.randrange(1, len(rest))\n    return rest[:insert_at] + block + rest[insert_at:]\n",
+    "number": 16,
+    "digest": "a96e7ff8a24d2a1cce3ec2324d8ae3ce57976d4140a212038a4e803b9b111cd4",
+    "same_edges": 0.0,
+    "inherited": 0.7815739064856712,
+    "changed": 2.7275,
+    "score": 33.397012141824476,
+    "feedback": {
+      "eil51": [
+        9.507042253521124,
+        3.9906103286384873,
+        0.9499924815008853
+      ],
+      "kroA100": [
+        54.17958838455033,
+        18.06926040785642,
+        1.6800412009997672
+      ],
+      "pr107": [
+        41.53104755885606,
+        7.094327697898564,
+        1.4397933070004
+      ],
+      "st70": [
+        28.37037037037038,
+        18.962962962962973,
+        1.1888018930003454
+      ]
+    },
+    "validation": 20.024427322066828,
+    "sha256": "36f85848609856e226813f5a2e5140018c6bedc4b5b5e5566d36121debb5577c"
+  }
+]

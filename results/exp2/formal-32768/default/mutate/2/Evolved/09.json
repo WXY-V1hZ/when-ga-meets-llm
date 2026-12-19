@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制上采用“循环 Or-opt 重定位为主、2-opt 反转与交换为辅、少量块交换/双桥扰动”的混合变异：  \n- 55% 提取 1–4 个连续城市，按循环路线插入到非原位的空隙，并以 18% 概率翻转该块，兼顾局部修复和 3-opt 式重连；  \n- 24% 做循环 2-opt 反转，70% 限制为短段，其余可跨到半圈，避免仅靠短反转；  \n- 12% 交换任意两个城市；  \n- 6% 做相邻块交换 `A+B+C+D -> A+C+B+D`；  \n- 3% 做双桥式 `A+B+C+D -> A+D+C+B`，用于小种群长代数下跳出收敛盆。  \n\n退化情况：`n<2` 原样返回；`n<4` 退化为交换两个城市；重定位插入位置排除原循环位置及等价端点；反转长度限制在 `2..n//2`，避免整圈反转或补弧反转的等价退化；`n=4` 时双桥会退化为整圈反向，改走交换分支。所有分支都只重排元素，保证输出仍是覆盖全部城市一次的排列。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    if n < 4:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    op = rng.randrange(100)\n\n    # 55%：循环连续块重定位，块长 1..4，并偶尔翻转块方向\n    if op < 55:\n        k = rng.randint(1, min(4, n - 2))\n        start = rng.randrange(n)\n\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        # len(rest) >= 2，故 1..len(rest)-1 非空且不是原循环位置\n        pos = rng.randrange(1, len(rest))\n\n        if k > 1 and rng.randrange(100) < 18:\n            segment = segment[::-1]\n\n        return rest[:pos] + segment + rest[pos:]\n\n    # 24%：循环 2-opt 反转，长度不超过半圈以避免补弧等价退化\n    if op < 79:\n        half = n // 2\n\n        if rng.randrange(100) < 70:\n            hi = min(6, half)\n        else:\n            hi = half\n\n        k = rng.randint(2, hi)\n        start = rng.randrange(n)\n        seq = t[start:] + t[:start]\n        return seq[:k][::-1] + seq[k:]\n\n    # 12%：任意两城市交换\n    if op < 91:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    # 6%：相邻块交换 A + C + B + D\n    if op < 97:\n        a, b, c = sorted(rng.sample(range(1, n), 3))\n        return t[:a] + t[b:c] + t[a:b] + t[c:]\n\n    # 3%：双桥 A + D + C + B\n    if n < 5:\n        # n=4 时双桥退化为整圈反向，改用交换\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return t[:a] + t[c:] + t[b:c] + t[a:b]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 12362,
+    "prompt_tokens": 857,
+    "total_tokens": 13219,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 11442,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 601
+  },
+  "seconds": 52.78557947199988,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    t = tuple(tour)\n\n    if n < 2:\n        return t\n\n    if n < 4:\n        arr = list(t)\n        i, j = rng.sample(range(n), 2)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    op = rng.randrange(100)\n\n    # 65%：循环连续小块重定位，块长 1..3，排除原来的循环插入空隙\n    if op < 65:\n        k = rng.randint(1, min(3, n - 2))\n        start = rng.randrange(n)\n\n        segment = tuple(t[(start + d) % n] for d in range(k))\n        rest = tuple(t[(start + k + d) % n] for d in range(n - k))\n\n        # n-k >= 2，故 1..len(rest)-1 非空，且不同于原循环位置\n        pos = rng.randrange(1, len(rest))\n        return rest[:pos] + segment + rest[pos:]\n\n    # 23%：随机短区间反转，限制长度以避免整圈反转退化\n    if op < 88:\n        length = rng.randint(2, min(5, n - 1))\n        start = rng.randrange(n - length + 1)\n        return t[:start] + t[start:start + length][::-1] + t[start + length:]\n\n    # 12%：切分为 A/B/C/D 并交换中间相邻两块：A + C + B + D\n    a, b, c = sorted(rng.sample(range(1, n), 3))\n    return t[:a] + t[b:c] + t[a:b] + t[c:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [14.671361502347423, 9.154929577464786, 0.8246497255004215], \"kroA100\": [43.54383986467437, 7.433511887980458, 1.5752487150002707], \"pr107\": [34.46493465453806, 0.028214793580566777, 1.6102530665002632], \"st70\": [22.07407407407407, 12.66666666666666, 1.2346239775006325]}",
+  "parents": [
+    "e2e75ff3e235f740aa97170e99dd20e21b3be3b695172521cec94cd39a21a7c9"
+  ]
+}

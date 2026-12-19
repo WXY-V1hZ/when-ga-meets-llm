@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：在环形路线上剪下一段长度偏短的连续块，可选择翻转该块，再插入到非原位置的空隙；插入位置混合“原位置附近”与“全环随机”，以兼顾局部修整和全局探索。另有较小概率执行城市交换或四段重排，提供较大扰动。它不使用长度评估，因此不是局部搜索；与基线的原位区间反转（2-opt）机制不同。退化处理：`n < 4` 时直接返回，其中 `n <= 3` 的路线在旋转/反向等价下无需改变；长度 `k` 被限制为不超过 `n-2`，保证移除后至少有两个空隙；插入下标排除原位置对应的首尾空隙，避免无效移动；四段重排使用互异切点，保证每段非空且所有城市恰好出现一次。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 4:\n        return tour\n\n    r = rng.random()\n\n    # 1) 环形 Or-opt：剪下一段，可翻转后移到其他空隙。\n    if r < 0.68:\n        max_short = min(3, n - 2)\n        if max_short < 1:\n            return tour\n\n        # 偶尔使用稍长的块，但限制规模以免过度破坏。\n        if n >= 12 and rng.random() < 0.18:\n            upper = min(8, n // 4, n - 2)\n            if upper < 1:\n                upper = max_short\n            k = rng.randint(1, upper)\n        else:\n            k = rng.randint(1, max_short)\n\n        start = rng.randrange(n)\n        segment = tuple(tour[(start + t) % n] for t in range(k))\n        rest = tuple(tour[(start + k + t) % n] for t in range(n - k))\n\n        if k > 1 and rng.random() < 0.30:\n            segment = segment[::-1]\n\n        m = len(rest)\n        if m <= 1:\n            return tour\n\n        # 近位插入保留多数已有邻接；全环插入用于探索。\n        if rng.random() < 0.60:\n            shift = min(3, m - 1)\n            if rng.random() < 0.5:\n                insert_at = rng.randint(1, shift)\n            else:\n                insert_at = rng.randint(m - shift, m - 1)\n        else:\n            insert_at = rng.randrange(1, m)\n\n        return rest[:insert_at] + segment + rest[insert_at:]\n\n    # 2) 交换两个不同位置的城市。\n    if r < 0.88:\n        i, j = rng.sample(range(n), 2)\n        arr = list(tour)\n        arr[i], arr[j] = arr[j], arr[i]\n        return tuple(arr)\n\n    # 3) 四段重排：较大的多样性扰动，四段均非空。\n    p1, p2, p3 = sorted(rng.sample(range(1, n), 3))\n    a = tour[:p1]\n    b = tour[p1:p2]\n    c = tour[p2:p3]\n    d = tour[p3:]\n\n    choice = rng.randint(0, 2)\n    if choice == 0:\n        return a + c + b + d\n    if choice == 1:\n        return a + d + b + c\n    return a + c + d + b\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 13639,
+    "prompt_tokens": 609,
+    "total_tokens": 14248,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 12860,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 353
+  },
+  "seconds": 63.12187850199916,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n < 3:\n        return tour\n\n    k = rng.randint(1, min(3, n - 2))\n    start = rng.randrange(n)\n\n    segment = tuple(tour[(start + t) % n] for t in range(k))\n    rest = tuple(tour[(start + k + t) % n] for t in range(n - k))\n\n    # rest 的第 0 个空隙就是原插入位置；排除它以避免无效移动。\n    insert_at = rng.randrange(1, len(rest))\n    return rest[:insert_at] + segment + rest[insert_at:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [9.507042253521124, 3.9906103286384873, 1.1457122685005743], \"kroA100\": [54.17958838455033, 18.06926040785642, 1.6273613905004822], \"pr107\": [41.53104755885606, 7.094327697898564, 1.9659756824994474], \"st70\": [28.37037037037038, 18.962962962962973, 1.469604208000419]}",
+  "parents": [
+    "db35f5bc202aa3873c99e2d65aada53154cea62498ff838edfacf7c9b7e23364"
+  ]
+}

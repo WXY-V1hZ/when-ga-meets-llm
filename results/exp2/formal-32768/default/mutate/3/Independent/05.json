@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用随机 **Or-opt（短块搬移）**。随机选取长度不超过 3 的连续城市块，将其从原位置取出后插入到另一个随机间隙；不翻转块内顺序，因此不同于基线的区间反转。该扰动在圆环路线上通常最多改变 3 条边，适合在交叉后进行细粒度扰动。\n\n退化情况：城市数 `n <= 3` 时，圆形路线的旋转/反向等价类没有有意义的非平凡搬移，直接返回原路线；`n=4` 时块长限制为 `1..2`，保证至少留下两个城市。若随机间隙会重建原路线或仅产生等价旋转，则从其余合法间隙中重选；无合法间隙时返回原路线。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    max_len = min(3, n - 2)\n    length = rng.randrange(1, max_len + 1)\n    start = rng.randrange(n - length + 1)\n    end = start + length\n\n    block = tour[start:end]\n    rest = tour[:start] + tour[end:]\n    m = len(rest)\n\n    gap = rng.randrange(m + 1)\n\n    noop_gaps = {start}\n    if start == 0:\n        noop_gaps.add(m)\n    if end == n:\n        noop_gaps.add(0)\n\n    if gap in noop_gaps:\n        candidates = [g for g in range(m + 1) if g not in noop_gaps]\n        if not candidates:\n            return tour\n        gap = candidates[rng.randrange(len(candidates))]\n\n    return rest[:gap] + block + rest[gap:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 4203,
+    "prompt_tokens": 311,
+    "total_tokens": 4514,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 3813,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 20.213359524001135,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

@@ -1,0 +1,7 @@
+{
+  "mode": "pilot",
+  "lines": [
+    "crossover"
+  ],
+  "model": "deepseek-flash"
+}

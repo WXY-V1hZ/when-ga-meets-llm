@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：采用无向边重组交叉（ERX 思路）。把父代路线视为环，分别收集每个城市在两个父代中的前驱、后继，形成去重邻接表；从随机城市出发，每次优先选择两父代共有的可用边，否则在可用邻接城市中选择“剩余可选度”最小者，以减少后续被迫跳转；若当前城市没有可用邻接，则从所有未访问城市中选择剩余可选度最小者。由于只用无向邻接，天然忽略旋转与反向差异。退化情况：`n <= 2` 或两个父代完全相同则直接返回父代；无可用邻接时使用全局最小剩余度回退，最后始终覆盖每个城市恰好一次。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n    if a == b:\n        return tuple(a)\n\n    adj = [[] for _ in range(n)]\n    for tour in (a, b):\n        for i in range(n):\n            u = tour[i]\n\n            v = tour[i - 1]\n            if v != u and v not in adj[u]:\n                adj[u].append(v)\n\n            v = tour[(i + 1) % n]\n            if v != u and v not in adj[u]:\n                adj[u].append(v)\n\n    edges_a = set()\n    for i in range(n):\n        u = a[i]\n        v = a[(i + 1) % n]\n        if u < v:\n            edges_a.add((u, v))\n        else:\n            edges_a.add((v, u))\n\n    common = set()\n    for i in range(n):\n        u = b[i]\n        v = b[(i + 1) % n]\n        if u < v:\n            key = (u, v)\n        else:\n            key = (v, u)\n        if key in edges_a:\n            common.add(key)\n\n    unvisited = set(range(n))\n    start = rng.randrange(n)\n    child = [start]\n    unvisited.remove(start)\n\n    while unvisited:\n        cur = child[-1]\n        candidates = [v for v in adj[cur] if v in unvisited]\n\n        if candidates:\n            shared = []\n            for v in candidates:\n                if cur < v:\n                    key = (cur, v)\n                else:\n                    key = (v, cur)\n                if key in common:\n                    shared.append(v)\n            if shared:\n                candidates = shared\n\n            best_degree = n + 1\n            best = []\n            for v in candidates:\n                degree = 0\n                for w in adj[v]:\n                    if w in unvisited:\n                        degree += 1\n\n                if degree < best_degree:\n                    best_degree = degree\n                    best = [v]\n                elif degree == best_degree:\n                    best.append(v)\n        else:\n            best_degree = n + 1\n            best = []\n            for v in unvisited:\n                degree = 0\n                for w in adj[v]:\n                    if w in unvisited:\n                        degree += 1\n\n                if degree < best_degree:\n                    best_degree = degree\n                    best = [v]\n                elif degree == best_degree:\n                    best.append(v)\n\n        nxt = best[rng.randrange(len(best))]\n        child.append(nxt)\n        unvisited.remove(nxt)\n\n    return tuple(child)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 6181,
+    "prompt_tokens": 311,
+    "total_tokens": 6492,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 5452,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 29.713262905001102,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}

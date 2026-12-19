@@ -1,0 +1,28 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：以 `tour[0]` 为锚点，将环状路线随机切成四个非空块 `A/B/C/D`，主要执行双桥式块重排并保持块内方向，少量模式额外反转一个内部块。该算子不依赖城市编号或几何信息，也不做适应度评估；相比基线的单区间反转，它通常只重接少量环边且能保留块内已有顺序。\n\n退化情况：`n <= 3` 原样返回；候选若等于原路线或与整体反向路线等价，则至多重试 6 次。连续失败时确定性交换两个内部相邻位置；若该回退恰好是反向等价，则交换另一对内部位置，保证仍为合法排列。\n\n```python\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    anchor = tour[0]\n    reverse_tour = (anchor,) + tour[:0:-1]\n\n    # 将环状路线切成四个非空块 A/B/C/D，做双桥型重排。\n    # 少数模式反转一个内部块，增加对称 TSP 下的片段方向变化。\n    for _ in range(6):\n        if n == 4:\n            i, j, k = 1, 2, 3\n        else:\n            i, j, k = sorted(rng.sample(range(1, n), 3))\n\n        a = tour[:i]\n        b = tour[i:j]\n        c = tour[j:k]\n        d = tour[k:]\n\n        mode = rng.randrange(7)\n        if mode == 0:\n            seq = a + d + b + c\n        elif mode == 1:\n            seq = a + c + d + b\n        elif mode == 2:\n            seq = a + d + c + b\n        elif mode == 3:\n            seq = a + c + b + d\n        elif mode == 4:\n            seq = a + b + d + c\n        elif mode == 5:\n            seq = a + d + c[::-1] + b\n        else:\n            seq = a + c[::-1] + d + b\n\n        candidate = seq  # A 以锚点开头，因此候选仍以 tour[0] 开头\n        if candidate != tour and candidate != reverse_tour:\n            return candidate\n\n    # 连续退化时的确定性回退：交换位置 1 和 2。\n    candidate = (tour[0], tour[2], tour[1]) + tour[3:]\n    if candidate != reverse_tour:\n        return candidate\n\n    # 若上一回退恰为整体反向等价，则交换位置 2 和 3。\n    return (tour[0], tour[1], tour[3], tour[2]) + tour[4:]\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 8323,
+    "prompt_tokens": 813,
+    "total_tokens": 9136,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 7705,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 256
+    },
+    "prompt_cache_hit_tokens": 256,
+    "prompt_cache_miss_tokens": 557
+  },
+  "seconds": 38.26607309100109,
+  "prompt": "为对称 TSP 设计一个不同于基线的 mutate 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n\n改写此父本\ndef mutate(tour, rng):\n    n = len(tour)\n    if n <= 3:\n        return tour\n\n    anchor = tour[0]\n    reverse_tour = (anchor,) + tour[:0:-1]\n\n    for _ in range(4):\n        i, j, k = sorted(rng.sample(range(n), 3))\n\n        # 三个非空环状块，保持各自当前方向\n        a = tour[i:j]\n        b = tour[j:k]\n        c = tour[k:] + tour[:i]\n\n        mode = rng.randrange(7)\n        if mode == 0:\n            seq = a + c + b\n        elif mode == 1:\n            seq = a + c[::-1] + b\n        elif mode == 2:\n            seq = a + c + b[::-1]\n        elif mode == 3:\n            seq = a + c[::-1] + b[::-1]\n        elif mode == 4:\n            seq = a + b[::-1] + c\n        elif mode == 5:\n            seq = a + b + c[::-1]\n        else:\n            seq = a + b[::-1] + c[::-1]\n\n        # 回转到父本首城市，避免产生纯旋转等价\n        p = seq.index(anchor)\n        candidate = seq[p:] + seq[:p]\n\n        # 排除无变化以及整体反向等价\n        if candidate != tour and candidate != reverse_tour:\n            return candidate\n\n    # 小规模或连续退化时的确定性回退：交换相邻两个城市\n    return (tour[0], tour[2], tour[1]) + tour[3:]\n\n设计集各实例 Gap%、相对人工差值及秒数：{\"eil51\": [8.450704225352112, 2.934272300469475, 1.2903350185006275], \"kroA100\": [61.50032891645522, 25.390000939761308, 1.8372590434992162], \"pr107\": [52.03710809651717, 17.600388235559677, 1.947386561500025], \"st70\": [19.111111111111114, 9.703703703703706, 1.6419296405010755]}",
+  "parents": [
+    "9c2c8a422988a84f8a0f7f607892ffeb3c7d326e4781858e1595440efc9847cd"
+  ]
+}

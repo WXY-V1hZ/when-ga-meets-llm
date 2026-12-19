@@ -5,7 +5,7 @@
 ## 两个实验
 
 - [实验一 · 动态调参](experiments/exp1/README.md)比较固定参数、人工规则和模型调参。可直接查看[正式报告](results/exp1/formal/report.md)和[课堂展示 PDF](figures/exp1/formal/formal.pdf)。
-- [实验二 · 设计与进化算子](experiments/exp2/README.md)研究模型生成的交叉与变异算子。目前只有方案。
+- [实验二 · 设计与进化算子](experiments/exp2/README.md)研究模型生成的交叉与变异算子。已实现离线自检、模型试跑与正式实验，尚无正式结果。
 
 ## 快速开始
 

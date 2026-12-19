@@ -1,0 +1,26 @@
+{
+  "finish_reason": "stop",
+  "raw": "机制：把父代视为对称 TSP 的无向环边集。先建立各城市在两个父代中的两个邻居，并识别共同无向边；从随机城市和随机父代顺序开始，每一步优先沿尚未访问的共同边扩展，其次在当前父代、另一父代的未访问邻接中交替选择。城市编号仅作标识，因此天然兼容旋转、反向等价。退化情况：`n<=2` 或父代完全相同直接返回；若共同边构成整环，则输出与父代等价的环；若当前城市在两个父代中的邻接都已被访问，则从尚未访问城市中随机补一个，保证最终覆盖每个城市恰好一次。\n\n```python\ndef crossover(a, b, rng):\n    n = len(a)\n    if n <= 2:\n        return tuple(a)\n    if a == b:\n        return tuple(a)\n\n    adj_a = [None] * n\n    adj_b = [None] * n\n\n    for i in range(n):\n        x = a[i]\n        adj_a[x] = (a[i - 1], a[(i + 1) % n])\n        y = b[i]\n        adj_b[y] = (b[i - 1], b[(i + 1) % n])\n\n    edges_b = set()\n    for i in range(n):\n        x = b[i]\n        y = b[(i + 1) % n]\n        if x < y:\n            edges_b.add((x, y))\n        else:\n            edges_b.add((y, x))\n\n    common = set()\n    for i in range(n):\n        x = a[i]\n        y = a[(i + 1) % n]\n        if x < y:\n            e = (x, y)\n        else:\n            e = (y, x)\n        if e in edges_b:\n            common.add(e)\n\n    start = rng.choice(a)\n    tour = [start]\n    visited = {start}\n    current = start\n    use_a = rng.randrange(2) == 0\n\n    while len(tour) < n:\n        first = adj_a[current] if use_a else adj_b[current]\n        second = adj_b[current] if use_a else adj_a[current]\n\n        chosen = None\n\n        for x in first:\n            if x not in visited:\n                if current < x:\n                    e = (current, x)\n                else:\n                    e = (x, current)\n                if e in common:\n                    chosen = x\n                    break\n\n        if chosen is None:\n            for x in second:\n                if x not in visited:\n                    if current < x:\n                        e = (current, x)\n                    else:\n                        e = (x, current)\n                    if e in common:\n                        chosen = x\n                        break\n\n        if chosen is None:\n            for x in first:\n                if x not in visited:\n                    chosen = x\n                    break\n\n        if chosen is None:\n            for x in second:\n                if x not in visited:\n                    chosen = x\n                    break\n\n        if chosen is None:\n            unvisited = [x for x in a if x not in visited]\n            chosen = rng.choice(unvisited)\n\n        tour.append(chosen)\n        visited.add(chosen)\n        current = chosen\n        use_a = not use_a\n\n    return tuple(tour)\n```",
+  "model": "deepseek-flash",
+  "usage": {
+    "completion_tokens": 5047,
+    "prompt_tokens": 311,
+    "total_tokens": 5358,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": null,
+      "audio_tokens": null,
+      "reasoning_tokens": 4336,
+      "rejected_prediction_tokens": null
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": null,
+      "cache_write_tokens": null,
+      "cached_tokens": 128
+    },
+    "prompt_cache_hit_tokens": 128,
+    "prompt_cache_miss_tokens": 183
+  },
+  "seconds": 24.99851102699904,
+  "prompt": "为对称 TSP 设计一个不同于基线的 crossover 函数。先简述机制及退化情况，再给一个 python 代码块。\n与下方函数签名一致。只使用 Python 内置容器和传入的 rng，禁止导入、外部状态、IO、局部搜索。\n路线为 0 到 n-1 的排列元组，旋转反向等价，编号无几何意义，输出元组必须覆盖每个城市恰好一次。\n种群16，二元锦标赛，单精英，交叉率0.9，变异率0.2，9599代。目标为降低最终路线长度。\n另一算子固定为基线。基线代码：\ndef crossover(a, b, rng):\n    start, end = sorted(rng.sample(range(len(a)), 2))\n    stop = end + 1\n    segment = a[start:stop]\n    used = set(segment)\n\n    rest = tuple(x for x in b[stop:] + b[:stop] if x not in used)\n\n    split = len(a) - stop\n    return rest[split:] + segment + rest[:split]\n\ndef mutate(tour, rng):\n    start, end = sorted(rng.sample(range(len(tour)), 2))\n    stop = end + 1\n    return tour[:start] + tour[start:stop][::-1] + tour[stop:]\n",
+  "parents": []
+}
